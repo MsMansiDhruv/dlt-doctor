@@ -942,8 +942,7 @@ def make_http_server(host: str, port: int, path: str = "/mcp") -> Any:
                     "Allow": "GET, POST, OPTIONS",
                     "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
                     "Access-Control-Allow-Headers": (
-                        "Content-Type, Accept, Authorization, Mcp-Session-Id, "
-                        "Mcp-Protocol-Version"
+                        "Content-Type, Accept, Authorization, Mcp-Session-Id, Mcp-Protocol-Version"
                     ),
                 },
             )
