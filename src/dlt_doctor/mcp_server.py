@@ -879,6 +879,20 @@ def handle_http_body(body: bytes) -> tuple[int, dict[str, Any] | list[Any] | Non
     return 400, _jsonrpc_error(None, -32600, "Invalid Request: expected a JSON object or array")
 
 
+def _is_databricks_origin(origin: str) -> bool:
+    """True for https origins on Databricks-owned domains (workspaces and apps)."""
+    from urllib.parse import urlparse
+
+    parsed = urlparse(origin)
+    host = parsed.hostname or ""
+    return parsed.scheme == "https" and (
+        host.endswith(".databricks.com")
+        or host.endswith(".databricksapps.com")
+        or host.endswith(".azuredatabricks.net")
+        or host.endswith(".gcp.databricks.com")
+    )
+
+
 def make_http_server(host: str, port: int, path: str = "/mcp") -> Any:
     """Build (but do not start) a stdlib HTTP server speaking MCP Streamable HTTP.
 
@@ -902,8 +916,22 @@ def make_http_server(host: str, port: int, path: str = "/mcp") -> Any:
             self.send_header("Content-Length", str(len(data)))
             for k, v in (extra or {}).items():
                 self.send_header(k, v)
+            for k, v in self._cors_headers().items():
+                self.send_header(k, v)
             self.end_headers()
             self.wfile.write(data)
+
+        def _cors_headers(self) -> dict[str, str]:
+            """Allow browser calls only from Databricks workspace origins."""
+            origin = self.headers.get("Origin", "")
+            if not _is_databricks_origin(origin):
+                return {}
+            return {
+                "Access-Control-Allow-Origin": origin,
+                "Access-Control-Allow-Credentials": "true",
+                "Access-Control-Expose-Headers": "Mcp-Session-Id",
+                "Vary": "Origin",
+            }
 
         def do_POST(self) -> None:
             if self.path.split("?", 1)[0].rstrip("/") != mcp_path.rstrip("/"):

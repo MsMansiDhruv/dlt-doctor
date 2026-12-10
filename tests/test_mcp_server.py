@@ -372,6 +372,20 @@ def test_http_transport_round_trip() -> None:
         with urllib.request.urlopen(opts) as r:
             assert r.status == 204
             assert "POST" in r.headers["Allow"]
+            assert r.headers["Access-Control-Allow-Origin"] is None
+
+        ok = urllib.request.Request(
+            base + "/mcp",
+            method="OPTIONS",
+            headers={"Origin": "https://dbc-1.cloud.databricks.com"},
+        )
+        with urllib.request.urlopen(ok) as r:
+            assert r.headers["Access-Control-Allow-Origin"] == "https://dbc-1.cloud.databricks.com"
+        evil = urllib.request.Request(
+            base + "/mcp", method="OPTIONS", headers={"Origin": "https://evil.example.com"}
+        )
+        with urllib.request.urlopen(evil) as r:
+            assert r.headers["Access-Control-Allow-Origin"] is None
     finally:
         server.shutdown()
         server.server_close()
