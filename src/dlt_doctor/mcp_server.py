@@ -962,18 +962,26 @@ def make_http_server(host: str, port: int, path: str = "/mcp") -> Any:
 
         def do_OPTIONS(self) -> None:
             # Clients (including Databricks when registering a server) probe with
-            # OPTIONS / CORS preflight before the first real request.
+            # OPTIONS / CORS preflight before the first real request. Echo the
+            # headers the browser says it will send so the preflight passes.
+            requested = self.headers.get("Access-Control-Request-Headers", "")
+            allowed = requested or (
+                "Content-Type, Accept, Authorization, Mcp-Session-Id, Mcp-Protocol-Version"
+            )
             self._send(
                 204,
                 None,
                 {
-                    "Allow": "GET, POST, OPTIONS",
-                    "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-                    "Access-Control-Allow-Headers": (
-                        "Content-Type, Accept, Authorization, Mcp-Session-Id, Mcp-Protocol-Version"
-                    ),
+                    "Allow": "GET, POST, DELETE, OPTIONS",
+                    "Access-Control-Allow-Methods": "GET, POST, DELETE, OPTIONS",
+                    "Access-Control-Allow-Headers": allowed,
+                    "Access-Control-Max-Age": "600",
                 },
             )
+
+        def do_HEAD(self) -> None:
+            # Platform health probes send HEAD /.
+            self._send(200, None)
 
         def log_message(self, format: str, *args: Any) -> None:
             sys.stderr.write("dlt-doctor mcp: " + (format % args) + "\n")

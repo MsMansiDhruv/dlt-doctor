@@ -381,6 +381,19 @@ def test_http_transport_round_trip() -> None:
         )
         with urllib.request.urlopen(ok) as r:
             assert r.headers["Access-Control-Allow-Origin"] == "https://dbc-1.cloud.databricks.com"
+        pre = urllib.request.Request(
+            base + "/mcp",
+            method="OPTIONS",
+            headers={
+                "Origin": "https://dbc-1.cloud.databricks.com",
+                "Access-Control-Request-Headers": "content-type, x-custom-thing",
+            },
+        )
+        with urllib.request.urlopen(pre) as r:
+            assert r.headers["Access-Control-Allow-Headers"] == "content-type, x-custom-thing"
+        head = urllib.request.Request(base + "/", method="HEAD")
+        with urllib.request.urlopen(head) as r:
+            assert r.status == 200
         evil = urllib.request.Request(
             base + "/mcp", method="OPTIONS", headers={"Origin": "https://evil.example.com"}
         )
