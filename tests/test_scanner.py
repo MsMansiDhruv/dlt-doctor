@@ -130,3 +130,32 @@ def test_pyspark005_scopes_are_independent() -> None:
         "def g():\n    df = spark.read.table('t')\n    df.count()\n"
     )
     assert _p005(src) == []
+
+
+# --- tuning learned from running on public repositories ---------------------------------
+
+
+def test_pyspark005_ignores_functions_module_alias() -> None:
+    src = "from pyspark.sql import functions as F\na = F.count('x')\nb = F.count('y')\n"
+    assert _p005(src) == []
+
+
+def test_scanner_skips_performance_rules_in_test_files(tmp_path: Path) -> None:
+    from dlt_doctor.scanner import DirectoryScanner
+
+    body = "df = spark.table('t')\ndf.count()\ndf.count()\n"
+    (tmp_path / "test_thing.py").write_text(body)
+    (tmp_path / "pipeline.py").write_text(body)
+    report = DirectoryScanner().scan_directory(tmp_path)
+    by_name = {r.pipeline_name: r for r in report.file_reports}
+    assert by_name["test_thing.py"].findings == []
+    assert any(f.rule_id == "PYSPARK-005" for f in by_name["pipeline.py"].findings)
+
+
+def test_scanner_reads_utf16_and_latin1_without_parse_failure(tmp_path: Path) -> None:
+    from dlt_doctor.scanner import DirectoryScanner
+
+    (tmp_path / "a.py").write_bytes("x = 1\n".encode("utf-16"))
+    (tmp_path / "b.py").write_bytes(b"# caf\xe9\nx = 1\n")
+    report = DirectoryScanner().scan_directory(tmp_path)
+    assert all(not r.findings for r in report.file_reports)

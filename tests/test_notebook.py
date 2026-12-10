@@ -88,3 +88,68 @@ def test_databricks_source_notebook_shell_escapes_are_not_syntax_errors(tmp_path
     for cell in python_cells:
         findings = PlanDoctor().analyze_source_code(cell.source_code)
         assert not [f for f in findings if f.rule_id == "SYNTAX-001"]
+
+
+def _syntax_findings(path: Path) -> list:
+    from dlt_doctor.catalyst import PlanDoctor
+    from dlt_doctor.notebook import parse_notebook_cells
+
+    out = []
+    for cell in parse_notebook_cells(path):
+        if cell.cell_type == "python":
+            out += [
+                f
+                for f in PlanDoctor().analyze_source_code(cell.source_code)
+                if f.rule_id == "SYNTAX-001"
+            ]
+    return out
+
+
+def _ipynb(tmp_path: Path, cells: list[str], language: str = "python") -> Path:
+    nb = {
+        "cells": [{"cell_type": "code", "source": c.splitlines(keepends=True)} for c in cells],
+        "metadata": {"language_info": {"name": language}},
+    }
+    p = tmp_path / "nb.ipynb"
+    p.write_text(json.dumps(nb))
+    return p
+
+
+def test_ipynb_non_python_cell_magics_are_skipped(tmp_path: Path) -> None:
+    p = _ipynb(
+        tmp_path,
+        [
+            "%sh\nls -lh $DIR | head -5\n",
+            "%scala\nval x = Seq(1, 2)\n",
+            '%%mosaic_kepler\nneighbourhoods "geom" "geometry"\n',
+            "x = 1\n",
+        ],
+    )
+    assert _syntax_findings(p) == []
+
+
+def test_ipynb_scala_kernel_cells_are_skipped(tmp_path: Path) -> None:
+    p = _ipynb(tmp_path, ['val df = spark.read.table("t")\ndf.show()\n'], language="scala")
+    assert _syntax_findings(p) == []
+
+
+def test_magic_inside_if_block_keeps_block_valid(tmp_path: Path) -> None:
+    nb = tmp_path / "nb.py"
+    nb.write_text(
+        "# Databricks notebook source\n"
+        'if dbutils.widgets.get("ref") != "":\n'
+        "    %pip install foo\n"
+        "else:\n"
+        "    %pip install bar\n"
+    )
+    assert _syntax_findings(nb) == []
+
+
+def test_inline_shell_capture_is_not_a_syntax_error(tmp_path: Path) -> None:
+    p = _ipynb(tmp_path, ["size = ! du -m data | cut -f1\nprint(size)\n"])
+    assert _syntax_findings(p) == []
+
+
+def test_real_syntax_error_in_python_cell_is_still_reported(tmp_path: Path) -> None:
+    p = _ipynb(tmp_path, ["del = 400\n"])
+    assert len(_syntax_findings(p)) == 1

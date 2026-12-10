@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -15,6 +16,74 @@ class ParsedCell:
     cell_type: str  # "python", "sql", "skipped"
     source_code: str
     original_line_offset: int = 1
+
+
+# Cell magics whose body is not Python. The whole cell is skipped, not parsed as Python.
+_NON_PYTHON_MAGICS = (
+    "%sh",
+    "%%sh",
+    "%bash",
+    "%%bash",
+    "%scala",
+    "%%scala",
+    "%r",
+    "%%r",
+    "%md",
+    "%%md",
+    "%fs",
+    "%run",
+    "%%html",
+    "%%javascript",
+    "%%writefile",
+)
+_PYTHON_MAGICS = ("%python", "%%python", "%pyspark", "%%pyspark")
+_INLINE_SHELL_ASSIGN = re.compile(r"^(\s*[\w.,\s]+?=\s*)[!%].*$")
+
+
+def _magic_head(line: str) -> str:
+    """Return the first word of a magic line, e.g. '%sh' from '%sh ls -l'."""
+    return line.strip().split(None, 1)[0] if line.strip() else ""
+
+
+def _is_non_python_magic(first_line: str) -> bool:
+    head = _magic_head(first_line)
+    if head in _NON_PYTHON_MAGICS:
+        return True
+    # Unknown cell magics (e.g. %%mosaic_kepler) carry a non-Python body.
+    return head.startswith("%%") and head not in _PYTHON_MAGICS and head not in {"%%sql"}
+
+
+def _sanitize_python_lines(lines: list[str]) -> list[str]:
+    """Neutralise IPython escapes and line magics without breaking indentation or line numbers.
+
+    "!pip install x" and "%pip install x" are valid in notebooks but not in plain Python. Each
+    such line becomes a ``pass`` at the same indentation, so an ``if`` or ``else`` block that
+    contained only a magic stays syntactically valid. "x = !cmd" becomes "x = None".
+    """
+    out: list[str] = []
+    for line in lines:
+        stripped = line.strip()
+        indent = line[: len(line) - len(line.lstrip())]
+        if stripped.startswith(("%", "!")):
+            out.append(f"{indent}pass  # [magic skipped] {stripped}\n")
+            continue
+        match = _INLINE_SHELL_ASSIGN.match(line.rstrip("\n"))
+        if match:
+            out.append(f"{match.group(1)}None  # [magic skipped]\n")
+            continue
+        out.append(line if line.endswith("\n") else line + "\n")
+    return out
+
+
+def _ipynb_language(content: dict) -> str:
+    """Best-effort language of an ipynb (python, scala, sql, r, ...)."""
+    meta = content.get("metadata", {}) or {}
+    for key in ("language_info", "kernelspec"):
+        name = (meta.get(key, {}) or {}).get("name" if key == "language_info" else "language")
+        if name:
+            return str(name).lower()
+    dbx = meta.get("application/vnd.databricks.v1+notebook", {}) or {}
+    return str(dbx.get("language", "python")).lower()
 
 
 def is_notebook_file(path: Path | str) -> bool:
@@ -51,6 +120,8 @@ def _parse_ipynb_cells(path: Path) -> list[ParsedCell]:
 
     parsed_cells: list[ParsedCell] = []
     cells = content.get("cells", [])
+    language = _ipynb_language(content)
+    python_notebook = language in {"python", "python3", "ipython", "pyspark"}
 
     for idx, cell in enumerate(cells, start=1):
         if cell.get("cell_type") != "code":
@@ -67,6 +138,12 @@ def _parse_ipynb_cells(path: Path) -> list[ParsedCell]:
 
         first_line = lines[0].strip()
 
+        if not python_notebook and not first_line.startswith(("%%sql", "%sql")):
+            parsed_cells.append(
+                ParsedCell(cell_index=idx, cell_type="skipped", source_code="".join(lines))
+            )
+            continue
+
         # Handle cell magics: skip entire non-code cell
         if first_line.startswith(("%%sql", "%sql")):
             # Extract SQL body
@@ -82,7 +159,7 @@ def _parse_ipynb_cells(path: Path) -> list[ParsedCell]:
                     source_code="".join(sql_lines),
                 )
             )
-        elif first_line.startswith(("%md", "%%sh", "%%bash", "%%html", "%%javascript", "%fs")):
+        elif _is_non_python_magic(first_line):
             parsed_cells.append(
                 ParsedCell(
                     cell_index=idx,
@@ -91,14 +168,8 @@ def _parse_ipynb_cells(path: Path) -> list[ParsedCell]:
                 )
             )
         else:
-            # Python code cell: filter out line magics (e.g. %load_ext, %pip, !pip, %run)
-            sanitized: list[str] = []
-            for line in lines:
-                stripped = line.strip()
-                if stripped.startswith(("%", "!")):
-                    sanitized.append(f"# [magic skipped] {stripped}\n")
-                else:
-                    sanitized.append(line if line.endswith("\n") else line + "\n")
+            # Python code cell: neutralise line magics and shell escapes
+            sanitized = _sanitize_python_lines(lines)
 
             parsed_cells.append(
                 ParsedCell(
@@ -148,7 +219,16 @@ def _parse_databricks_py_cells(path: Path) -> list[ParsedCell]:
             )
         elif any(
             magic in first_line
-            for magic in ["# MAGIC %md", "# MAGIC %sh", "# MAGIC %run", "# MAGIC %pip"]
+            for magic in [
+                "# MAGIC %md",
+                "# MAGIC %sh",
+                "# MAGIC %run",
+                "# MAGIC %pip",
+                "# MAGIC %scala",
+                "# MAGIC %r",
+                "# MAGIC %fs",
+                "# MAGIC %conda",
+            ]
         ):
             parsed_cells.append(
                 ParsedCell(
@@ -159,17 +239,14 @@ def _parse_databricks_py_cells(path: Path) -> list[ParsedCell]:
             )
         else:
             # Python cell
-            clean_lines = []
-            for line in lines:
-                stripped = line.strip()
-                if stripped.startswith("# Databricks notebook source"):
-                    continue
-                if stripped.startswith(("%", "!")):
-                    # IPython shell escapes and line magics (e.g. "!pip install x") are valid
-                    # in notebooks but not in plain Python; keep the line number, skip the line.
-                    clean_lines.append(f"# [magic skipped] {stripped}\n")
-                    continue
-                clean_lines.append(line if line.endswith("\n") else line + "\n")
+            clean_lines = _sanitize_python_lines(
+                [
+                    line
+                    for line in lines
+                    if not line.strip().startswith("# Databricks notebook source")
+                ]
+            )
+
             parsed_cells.append(
                 ParsedCell(
                     cell_index=idx,

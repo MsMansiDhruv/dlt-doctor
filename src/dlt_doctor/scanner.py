@@ -222,6 +222,32 @@ class DirectoryAuditReport:
         return "\n".join(blocks)
 
 
+_TEST_DIR_NAMES = {"test", "tests", "testing", "integration_tests", "unit_tests"}
+
+
+def _is_test_file(path: Path) -> bool:
+    """True for files that are tests (test_*.py, *_test.py, or under a tests directory)."""
+    name = path.name.lower()
+    if (
+        name.startswith("test_")
+        or name.endswith(("_test.py", "_tests.py"))
+        or name == "conftest.py"
+    ):
+        return True
+    return any(part.lower() in _TEST_DIR_NAMES for part in path.parts[:-1])
+
+
+def _read_text(path: Path) -> str:
+    """Read a source file, tolerating UTF-16 and legacy single-byte encodings."""
+    raw = path.read_bytes()
+    if raw.startswith((b"\xff\xfe", b"\xfe\xff")):
+        return raw.decode("utf-16")
+    try:
+        return raw.decode("utf-8-sig")
+    except UnicodeDecodeError:
+        return raw.decode("latin-1")
+
+
 class DirectoryScanner:
     """Discovers and audits PySpark pipelines, SQL definitions, and Databricks notebooks."""
 
@@ -265,7 +291,7 @@ class DirectoryScanner:
             try:
                 suffix = file_path.suffix.lower()
                 if suffix == ".sql":
-                    sql_text = file_path.read_text(encoding="utf-8-sig")
+                    sql_text = _read_text(file_path)
                     findings = audit_sql_source(sql_text, config=self.config)
                 elif suffix == ".ipynb":
                     cells = parse_notebook_cells(file_path)
@@ -318,10 +344,14 @@ class DirectoryScanner:
                                     )
                                     findings.append(f)
                     else:
-                        code = file_path.read_text(encoding="utf-8-sig")
+                        code = _read_text(file_path)
                         findings = self.doctor.analyze_source_code(
                             code, config=self.config, file_name=file_path.name
                         )
+
+                if not self.config.include_tests and _is_test_file(file_path):
+                    # Repeated actions, withColumn chains and similar are normal in tests.
+                    findings = [f for f in findings if not f.rule_id.startswith("PYSPARK-")]
 
                 report = self.advisor.compile_report(file_path.name, findings)
                 file_reports.append(report)
@@ -330,7 +360,8 @@ class DirectoryScanner:
             except Exception as exc:
                 finding = DiagnosticFinding(
                     rule_id="SYNTAX-001",
-                    severity=DiagnosticSeverity.CRITICAL,
+                    # Unreadable or non-Python files are not proof of broken pipeline code.
+                    severity=DiagnosticSeverity.LOW,
                     title="Parse Failure",
                     impact_summary=f"Failed to parse {file_path.name}: {exc}",
                     recommendation="Ensure source is valid syntax or a valid notebook format.",

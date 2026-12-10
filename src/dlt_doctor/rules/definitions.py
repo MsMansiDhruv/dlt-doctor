@@ -144,7 +144,7 @@ register(
     Rule(
         id="DD001",
         name="Silent data loss from expect_or_drop policy",
-        default_severity=DiagnosticSeverity.MEDIUM,
+        default_severity=DiagnosticSeverity.LOW,
         description=(
             "expect_or_drop silently drops non-compliant records from target tables. "
             "Dropped rows' contents are not persisted anywhere in the pipeline (only aggregate "

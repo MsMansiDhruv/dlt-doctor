@@ -231,7 +231,7 @@ class ExpectationAstVisitor(ast.NodeVisitor):
         lineno: int,
     ) -> None:
         """Emit DD001 for expect_or_drop."""
-        default_sev = DiagnosticSeverity.HIGH if is_regulated else DiagnosticSeverity.MEDIUM
+        default_sev = DiagnosticSeverity.HIGH if is_regulated else DiagnosticSeverity.LOW
         sev = self.config.get_severity("DD001", default_sev)
 
         self.findings.append(
@@ -425,7 +425,7 @@ def audit_sql_source(sql_text: str, config: DoctorConfig | None = None) -> list[
     for idx, line in enumerate(lines, start=1):
         # DD001: ON VIOLATION DROP ROW
         if re.search(r"\bON\s+VIOLATION\s+DROP\s+ROW\b", line, re.IGNORECASE):
-            sev = cfg.get_severity("DD001", DiagnosticSeverity.MEDIUM)
+            sev = cfg.get_severity("DD001", DiagnosticSeverity.LOW)
             findings.append(
                 DiagnosticFinding(
                     rule_id="DD001",

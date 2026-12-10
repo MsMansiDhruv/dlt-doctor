@@ -415,6 +415,7 @@ class PlanDoctor:
             return []
 
         findings: list[DiagnosticFinding] = []
+        module_aliases = self._functions_module_aliases(tree)
         scopes: list[ast.AST] = [tree]
         scopes.extend(
             n for n in ast.walk(tree) if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))
@@ -429,7 +430,7 @@ class PlanDoctor:
                 if not (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)):
                     continue
                 target = node.func.value
-                if not isinstance(target, ast.Name):
+                if not isinstance(target, ast.Name) or target.id in module_aliases:
                     continue
                 if node.func.attr in self._CACHE_ATTRS:
                     cached.add(target.id)
@@ -462,6 +463,19 @@ class PlanDoctor:
                 )
 
         return findings
+
+    @staticmethod
+    def _functions_module_aliases(tree: ast.AST) -> set[str]:
+        """Names bound to pyspark.sql.functions (e.g. F). F.count() is not a DataFrame action."""
+        aliases = {"F", "functions", "sf"}
+        for node in ast.walk(tree):
+            if isinstance(node, ast.ImportFrom) and node.module == "pyspark.sql":
+                aliases.update(a.asname or a.name for a in node.names if a.name == "functions")
+            elif isinstance(node, ast.Import):
+                aliases.update(
+                    a.asname for a in node.names if a.name == "pyspark.sql.functions" and a.asname
+                )
+        return aliases
 
     @staticmethod
     def _is_cache_call(node: ast.AST) -> bool:
