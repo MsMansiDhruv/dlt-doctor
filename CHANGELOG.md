@@ -20,6 +20,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `PYSPARK-*` performance rules are no longer reported for test files (`test_*.py`, `*_test.py`, `conftest.py`, or under a `tests/` directory). Set `include_tests = true` in config to restore them.
 - Removed unsourced performance figures and competitor price claims from the docs; benchmark numbers now come from the notebook above.
 
+### Fixed (Genie Code compatibility)
+- MCP tools that declare an `outputSchema` now also return `structuredContent`, and the declared schemas match the real output (they listed fields that were never returned, and left out the `CRITICAL` severity). Strict clients such as Genie Code rejected calls before this.
+- The HTTP endpoint answers `OPTIONS` (echoing requested CORS headers for Databricks workspace origins) and `HEAD /`. Needed to register the server in Genie Code.
+
 ### Added
 - MCP Streamable HTTP transport: `dlt-doctor mcp --transport http [--host --port --path]`, with a `/health` endpoint and protocol-version negotiation. Needed to host the server as a Databricks App for Genie Code.
 - MCP server answers `OPTIONS` and sends CORS headers for Databricks workspace origins.
