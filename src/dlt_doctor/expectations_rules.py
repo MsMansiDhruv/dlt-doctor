@@ -504,8 +504,9 @@ def audit_sql_source(sql_text: str, config: DoctorConfig | None = None) -> list[
                 )
             )
 
-        # UC-001: /mnt/ or dbfs:/
-        if "/mnt/" in line or "dbfs:/" in line:
+        # UC-001: /mnt/ or dbfs:/ (ignore text inside SQL comments, e.g. "-- MAGIC ...")
+        code_part = _strip_sql_comment(line)
+        if "/mnt/" in code_part or "dbfs:/" in code_part:
             sev = cfg.get_severity("UC-001", DiagnosticSeverity.HIGH)
             findings.append(
                 DiagnosticFinding(
@@ -520,3 +521,17 @@ def audit_sql_source(sql_text: str, config: DoctorConfig | None = None) -> list[
             )
 
     return findings
+
+
+def _strip_sql_comment(line: str) -> str:
+    """Return the line without a trailing `-- comment`, ignoring `--` inside quotes."""
+    quote = ""
+    for i, ch in enumerate(line):
+        if quote:
+            if ch == quote:
+                quote = ""
+        elif ch in ("'", '"', "`"):
+            quote = ch
+        elif ch == "-" and line[i : i + 2] == "--":
+            return line[:i]
+    return line

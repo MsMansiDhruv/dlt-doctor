@@ -23,14 +23,10 @@ from pyspark.sql.functions import udf
 def clean_it(x):
     return x.strip() if x else None
 
-df_clean = (
-    df.withColumn("c1", F.col("a"))
-      .withColumn("c2", F.col("b"))
-      .withColumn("c3", F.col("c"))
-      .withColumn("c4", F.col("d"))
-      .withColumn("clean_val", clean_it(F.col("raw")))
-      .repartition(4)
-)
+df_clean = df
+for name in ["c1", "c2", "c3", "c4"]:
+    df_clean = df_clean.withColumn(name, F.col(name.upper()))
+df_clean = df_clean.withColumn("clean_val", clean_it(F.col("raw"))).repartition(4)
 """)
     report = AdvisorDoctor().compile_report("orders_etl", findings)
     scorecard_html = AdvisorDoctor().to_databricks_html(report)

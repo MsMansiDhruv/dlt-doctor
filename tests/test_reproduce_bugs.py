@@ -68,15 +68,22 @@ def clean_text(s):
 
 
 def test_reproduce_withcolumn_cascade_duplicates():
-    """Bug: A chain of 5 withColumn calls yields multiple findings because each sub-chain >= 4 matches."""
+    """Bug: A long withColumn chain must yield one finding, not one per sub-chain."""
     code = """
 df = (
     raw_df
-    .withColumn("a", col("x") + 1)
-    .withColumn("b", col("x") + 2)
-    .withColumn("c", col("x") + 3)
-    .withColumn("d", col("x") + 4)
-    .withColumn("e", col("x") + 5)
+    .withColumn("c0", col("x") + 0)
+    .withColumn("c1", col("x") + 1)
+    .withColumn("c2", col("x") + 2)
+    .withColumn("c3", col("x") + 3)
+    .withColumn("c4", col("x") + 4)
+    .withColumn("c5", col("x") + 5)
+    .withColumn("c6", col("x") + 6)
+    .withColumn("c7", col("x") + 7)
+    .withColumn("c8", col("x") + 8)
+    .withColumn("c9", col("x") + 9)
+    .withColumn("c10", col("x") + 10)
+    .withColumn("c11", col("x") + 11)
 )
 """
     doctor = PlanDoctor()
