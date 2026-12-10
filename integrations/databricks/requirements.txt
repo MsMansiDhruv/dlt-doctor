@@ -1,4 +1,4 @@
-# Install from GitHub until a PyPI release includes the HTTP transport; then use:
-#   dlt-doctor>=0.7.0
-# TODO(release): change this ref to main (or the PyPI line above) when the branch is merged.
-dlt-doctor @ git+https://github.com/MsMansiDhruv/dlt-doctor.git@fix/credibility-and-benchmarks
+# Pinned to a commit so redeploys always install fresh code (the package version
+# string does not change between commits, so pip would otherwise keep the old copy).
+# After the next release, replace with:  dlt-doctor>=0.7.0
+dlt-doctor @ git+https://github.com/MsMansiDhruv/dlt-doctor.git@e72a983b722cae617d676ac2f2fb2b503873ad28
