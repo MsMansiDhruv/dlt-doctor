@@ -251,6 +251,16 @@ Or configure manually in `claude_desktop_config.json` or `.cursor/mcp.json`:
 
 Provides 9 tools (`analyze_pyspark_source`, `analyze_sql_source`, `analyze_notebook_source`, `scan_pipeline_directory`, `forecast_dbu_cost`, `audit_compaction_debt`, `heal_dlt_source`, `generate_late_data_merge`, `generate_cdc_merge`) and the `dlt-doctor://rules` catalog resource. See the [MCP Documentation](https://msmansidhruv.github.io/dlt-doctor/mcp/) for full protocol schemas.
 
+#### Use it from Databricks Genie Code
+
+Host the same server as a Databricks App and Genie Code can call the tools while it writes or reviews pipeline code:
+
+```bash
+dlt-doctor mcp --transport http --host 0.0.0.0   # Streamable HTTP at /mcp, health check at /health
+```
+
+Deploy it from this repository (`integrations/databricks/`), then add it in Genie Code under **Customizations > Connectors > Add MCP server > Custom MCP Server**. Step-by-step guide: [docs/genie.md](docs/genie.md). Checked on a Databricks Free Edition workspace: Genie Code called `analyze_pyspark_source` and returned the Python UDF finding.
+
 ---
 
 ## Production Walkthrough
@@ -378,26 +388,15 @@ if vac_report.safety_level.value != "DANGEROUS":
 
 ## Model Context Protocol (MCP) Server
 
-Run `dlt-doctor` as a zero-dependency **MCP stdio server** for Claude Desktop, Cursor, VS Code, or Antigravity:
+Setup for Claude Desktop, Cursor, VS Code and Genie Code is in [Quickstart, section 5](#5-model-context-protocol-mcp-server).
 
-```json
-{
-  "mcpServers": {
-    "dlt-doctor": {
-      "command": "dlt-doctor",
-      "args": ["mcp"]
-    }
-  }
-}
-```
-
-**Exposed MCP Tools & Resources:**
-* `analyze_pyspark_source` — Static AST audit of PySpark / DLT Python code for Catalyst bloat, skew, and missing quarantine gates.
-* `analyze_sql_source` — Databricks SQL / DLT SQL quality & expectation auditing.
-* `scan_pipeline_directory` — Recursive repository scan returning structured JSON findings.
-* `forecast_dbu_cost` — Classic vs. Serverless DBU burn rate and cluster sizing advisor.
-* `audit_compaction_debt` — Delta small-file fragmentation audit and targeted `OPTIMIZE` SQL generation.
-* `dlt-doctor://rules` *(Resource)* — Live catalog of all registered diagnostic rules.
+**Tools**
+* `analyze_pyspark_source`, `analyze_sql_source`, `analyze_notebook_source`: findings for Python, SQL and Databricks notebook source.
+* `scan_pipeline_directory`: scan a directory on the machine running the server and return structured findings.
+* `heal_dlt_source`: rewrite `expect_or_drop` tables to route failing rows to quarantine, returned as a diff.
+* `generate_late_data_merge`, `generate_cdc_merge`: bounded late-data MERGE and deduplicating CDC MERGE SQL.
+* `forecast_dbu_cost`, `audit_compaction_debt`: cost forecast and small-file report from numbers you supply.
+* `dlt-doctor://rules` *(resource)*: the catalog of all registered rules.
 
 ---
 
