@@ -30,7 +30,7 @@
 
 - **Zero Cluster Spend**: Catches chained `.withColumn()` cascades, row-level Python `@udf` serialization, and schema drift before code deploys to production clusters.
 - **Zero Silent Data Loss**: Eliminates destructive DLT `expect_or_drop` rules, automatically synthesizing dual-routing clean and quarantine streams.
-- **Surgical Late-Data Healing**: Restates a bounded window of historical partitions instead of reloading the whole table, by calculating the partition blast radius. See [Benchmarks](benchmarks.md) for measured results.
+- **Surgical Late-Data Healing**: Restates a bounded window of historical partitions instead of reloading the whole table, by calculating the partition blast radius. See [Benchmarks](benchmarks.md) for measured results and their limits.
 - **Interactive Databricks Notebook Extension**: Inspects code cells interactively with `%load_ext dlt_doctor` and `%%dlt_doctor` before cluster execution.
 - **Live Workspace Telemetry**: Inspects live Delta tables via Databricks SQL Statements API to report small-file fragmentation debt and safe VACUUM retention windows.
 
