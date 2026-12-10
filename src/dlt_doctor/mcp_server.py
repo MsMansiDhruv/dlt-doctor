@@ -65,55 +65,6 @@ _TOOLS_SPEC: list[dict[str, Any]] = [
             },
             "required": ["source_code"],
         },
-        "outputSchema": {
-            "type": "object",
-            "properties": {
-                "file_name": {
-                    "type": "string",
-                    "description": "Contextual filename that was audited.",
-                },
-                "finding_count": {
-                    "type": "integer",
-                    "description": "Total number of diagnostic findings discovered.",
-                },
-                "findings": {
-                    "type": "array",
-                    "description": "List of diagnostic issues detected in the PySpark source.",
-                    "items": {
-                        "type": "object",
-                        "properties": {
-                            "rule_id": {
-                                "type": "string",
-                                "description": "Diagnostic rule ID (e.g., DD001, DD002, PERF001).",
-                            },
-                            "rule_name": {
-                                "type": "string",
-                                "description": "Human-readable diagnostic rule name.",
-                            },
-                            "severity": {
-                                "type": "string",
-                                "enum": ["HIGH", "MEDIUM", "LOW", "INFO"],
-                                "description": "Diagnostic severity level.",
-                            },
-                            "line_number": {
-                                "type": "integer",
-                                "description": "1-based line number in source code.",
-                            },
-                            "message": {
-                                "type": "string",
-                                "description": "Detailed explanation of the issue and production risk.",
-                            },
-                            "remediation": {
-                                "type": "string",
-                                "description": "Prescriptive remediation guidance or code fix.",
-                            },
-                        },
-                        "required": ["rule_id", "severity", "message"],
-                    },
-                },
-            },
-            "required": ["file_name", "finding_count", "findings"],
-        },
     },
     {
         "name": "analyze_sql_source",
@@ -143,51 +94,6 @@ _TOOLS_SPEC: list[dict[str, Any]] = [
                 },
             },
             "required": ["sql_code"],
-        },
-        "outputSchema": {
-            "type": "object",
-            "properties": {
-                "finding_count": {
-                    "type": "integer",
-                    "description": "Total number of SQL diagnostic findings discovered.",
-                },
-                "findings": {
-                    "type": "array",
-                    "description": "List of SQL quality and performance findings.",
-                    "items": {
-                        "type": "object",
-                        "properties": {
-                            "rule_id": {
-                                "type": "string",
-                                "description": "Rule identifier (e.g., PLAN-001, DD001).",
-                            },
-                            "rule_name": {
-                                "type": "string",
-                                "description": "Diagnostic rule name.",
-                            },
-                            "severity": {
-                                "type": "string",
-                                "enum": ["HIGH", "MEDIUM", "LOW", "INFO"],
-                                "description": "Diagnostic severity level.",
-                            },
-                            "line_number": {
-                                "type": "integer",
-                                "description": "Line number where the SQL construct was detected.",
-                            },
-                            "message": {
-                                "type": "string",
-                                "description": "Description of the anti-pattern or risk.",
-                            },
-                            "remediation": {
-                                "type": "string",
-                                "description": "Actionable SQL fix recommendation.",
-                            },
-                        },
-                        "required": ["rule_id", "severity", "message"],
-                    },
-                },
-            },
-            "required": ["finding_count", "findings"],
         },
     },
     {
@@ -224,54 +130,6 @@ _TOOLS_SPEC: list[dict[str, Any]] = [
                 },
             },
             "required": ["directory_path"],
-        },
-        "outputSchema": {
-            "type": "object",
-            "properties": {
-                "target_directory": {
-                    "type": "string",
-                    "description": "Directory path that was audited.",
-                },
-                "total_files_scanned": {
-                    "type": "integer",
-                    "description": "Total pipeline files analyzed.",
-                },
-                "clean_files": {
-                    "type": "integer",
-                    "description": "Number of files with zero findings.",
-                },
-                "flagged_files": {
-                    "type": "integer",
-                    "description": "Number of files with at least one finding.",
-                },
-                "overall_score": {
-                    "type": "number",
-                    "description": "Composite health score from 0 (worst) to 100 (clean).",
-                },
-                "reports": {
-                    "type": "array",
-                    "description": "Per-file audit reports.",
-                    "items": {
-                        "type": "object",
-                        "properties": {
-                            "file_path": {
-                                "type": "string",
-                                "description": "Relative or absolute path to the file.",
-                            },
-                            "finding_count": {
-                                "type": "integer",
-                                "description": "Number of findings in this file.",
-                            },
-                            "findings": {
-                                "type": "array",
-                                "description": "List of diagnostic findings for this file.",
-                            },
-                        },
-                        "required": ["file_path", "finding_count"],
-                    },
-                },
-            },
-            "required": ["total_files_scanned", "clean_files", "flagged_files", "overall_score"],
         },
     },
     {
@@ -322,44 +180,6 @@ _TOOLS_SPEC: list[dict[str, Any]] = [
             },
             "required": ["files_per_hour"],
         },
-        "outputSchema": {
-            "type": "object",
-            "properties": {
-                "estimated_daily_gb": {
-                    "type": "number",
-                    "description": "Estimated daily volume ingested in gigabytes.",
-                },
-                "recommended_worker_count": {
-                    "type": "integer",
-                    "description": "Recommended number of worker nodes.",
-                },
-                "recommended_worker_type": {
-                    "type": "string",
-                    "description": "Recommended cloud worker SKU (e.g., i3.xlarge).",
-                },
-                "classic_daily_dbu": {
-                    "type": "number",
-                    "description": "Projected daily DBU burn on Classic compute.",
-                },
-                "classic_monthly_cost_usd": {
-                    "type": "number",
-                    "description": "Projected monthly USD cost on Classic compute.",
-                },
-                "serverless_daily_dbu": {
-                    "type": "number",
-                    "description": "Projected daily DBU burn on Serverless compute.",
-                },
-                "serverless_monthly_cost_usd": {
-                    "type": "number",
-                    "description": "Projected monthly USD cost on Serverless compute.",
-                },
-            },
-            "required": [
-                "recommended_worker_count",
-                "classic_daily_dbu",
-                "classic_monthly_cost_usd",
-            ],
-        },
     },
     {
         "name": "audit_compaction_debt",
@@ -399,47 +219,6 @@ _TOOLS_SPEC: list[dict[str, Any]] = [
                 },
             },
             "required": ["table_name", "file_sizes_bytes"],
-        },
-        "outputSchema": {
-            "type": "object",
-            "properties": {
-                "table_name": {
-                    "type": "string",
-                    "description": "Analyzed Delta table identifier.",
-                },
-                "total_files": {
-                    "type": "integer",
-                    "description": "Total number of Parquet files evaluated.",
-                },
-                "total_size_mb": {
-                    "type": "number",
-                    "description": "Total table size in megabytes.",
-                },
-                "small_file_count": {
-                    "type": "integer",
-                    "description": "Number of files smaller than the threshold.",
-                },
-                "small_file_ratio": {
-                    "type": "number",
-                    "description": "Fraction of files that are small (0.0 to 1.0).",
-                },
-                "compaction_urgency": {
-                    "type": "string",
-                    "enum": ["CRITICAL", "HIGH", "MODERATE", "LOW", "OPTIMAL"],
-                    "description": "Urgency rating for running OPTIMIZE.",
-                },
-                "recommended_sql": {
-                    "type": "string",
-                    "description": "Targeted SQL remediation command to compact small files.",
-                },
-            },
-            "required": [
-                "table_name",
-                "total_files",
-                "small_file_ratio",
-                "compaction_urgency",
-                "recommended_sql",
-            ],
         },
     },
     {
@@ -700,6 +479,103 @@ def _tool_generate_cdc_merge(args: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+_FINDING_SCHEMA: dict[str, Any] = {
+    "type": "object",
+    "properties": {
+        "rule_id": {"type": "string", "description": "Diagnostic rule ID, e.g. PYSPARK-001."},
+        "severity": {"type": "string", "enum": ["CRITICAL", "HIGH", "MEDIUM", "LOW", "INFO"]},
+        "title": {"type": "string"},
+        "impact_summary": {"type": "string"},
+        "recommendation": {"type": "string"},
+        "line_number": {"type": ["integer", "null"], "description": "1-based line, if known."},
+        "estimated_dbu_impact": {"type": "string"},
+        "code_snippet": {"type": "string"},
+    },
+    "required": ["rule_id", "severity", "title", "recommendation"],
+}
+
+_OUTPUT_SCHEMAS: dict[str, dict[str, Any]] = {
+    "analyze_pyspark_source": {
+        "type": "object",
+        "properties": {
+            "file_name": {"type": "string"},
+            "finding_count": {"type": "integer"},
+            "findings": {"type": "array", "items": _FINDING_SCHEMA},
+        },
+        "required": ["file_name", "finding_count", "findings"],
+    },
+    "analyze_sql_source": {
+        "type": "object",
+        "properties": {
+            "finding_count": {"type": "integer"},
+            "findings": {"type": "array", "items": _FINDING_SCHEMA},
+        },
+        "required": ["finding_count", "findings"],
+    },
+    "scan_pipeline_directory": {
+        "type": "object",
+        "properties": {
+            "root_path": {"type": "string"},
+            "total_files_scanned": {"type": "integer"},
+            "clean_files_count": {"type": "integer"},
+            "flagged_files_count": {"type": "integer"},
+            "overall_health_score": {"type": "integer"},
+            "file_reports": {
+                "type": "array",
+                "items": {
+                    "type": "object",
+                    "properties": {
+                        "pipeline_name": {"type": "string"},
+                        "overall_health_score": {"type": "integer"},
+                        "findings": {"type": "array", "items": _FINDING_SCHEMA},
+                        "summary_text": {"type": "string"},
+                    },
+                    "required": ["pipeline_name", "findings"],
+                },
+            },
+        },
+        "required": ["root_path", "total_files_scanned", "file_reports"],
+    },
+    "forecast_dbu_cost": {
+        "type": "object",
+        "properties": {
+            "workload_type": {"type": "string"},
+            "daily_ingestion_gb": {"type": "number"},
+            "recommended_cluster": {"type": "object"},
+            "classic_dlt_dbus_per_hour": {"type": "number"},
+            "classic_dlt_monthly_dbus": {"type": "number"},
+            "serverless_dlt_dbus_per_hour": {"type": "number"},
+            "serverless_dlt_monthly_dbus": {"type": "number"},
+            "recommended_tier": {"type": "string"},
+            "cost_saving_recommendations": {"type": "array", "items": {"type": "string"}},
+        },
+        "required": ["workload_type", "daily_ingestion_gb", "recommended_tier"],
+    },
+    "audit_compaction_debt": {
+        "type": "object",
+        "properties": {
+            "table_name": {"type": "string"},
+            "total_files": {"type": "integer"},
+            "small_files_count": {"type": "integer"},
+            "small_file_pct": {"type": "number"},
+            "average_file_size_mb": {"type": "number"},
+            "has_compaction_debt": {"type": "boolean"},
+            "recommended_optimize_sql": {"type": "string"},
+            "recommended_tblproperties_sql": {"type": "string"},
+            "findings": {"type": "array", "items": _FINDING_SCHEMA},
+        },
+        "required": ["table_name", "total_files", "has_compaction_debt", "findings"],
+    },
+}
+
+for _tool in _TOOLS_SPEC:
+    if _tool["name"] in _OUTPUT_SCHEMAS:
+        _tool["outputSchema"] = _OUTPUT_SCHEMAS[_tool["name"]]
+
+_TOOLS_WITH_OUTPUT_SCHEMA = frozenset(
+    str(tool["name"]) for tool in _TOOLS_SPEC if "outputSchema" in tool
+)
+
 _TOOL_HANDLERS: dict[str, ToolHandler] = {
     "analyze_pyspark_source": _tool_analyze_pyspark_source,
     "analyze_sql_source": _tool_analyze_sql_source,
@@ -769,13 +645,16 @@ def handle_message(message: dict[str, Any]) -> dict[str, Any] | None:
             return _jsonrpc_error(req_id, -32602, "Tool arguments must be an object")
         try:
             payload = _TOOL_HANDLERS[tool_name](tool_args)
-            return _jsonrpc_result(
-                req_id,
-                {
-                    "content": [{"type": "text", "text": json.dumps(payload, indent=2)}],
-                    "isError": False,
-                },
-            )
+            result: dict[str, Any] = {
+                "content": [{"type": "text", "text": json.dumps(payload, indent=2)}],
+                "isError": False,
+            }
+            # Tools that declare an outputSchema must also return matching
+            # structuredContent (MCP 2025-06-18); strict clients such as Genie Code
+            # reject the call otherwise.
+            if tool_name in _TOOLS_WITH_OUTPUT_SCHEMA and isinstance(payload, dict):
+                result["structuredContent"] = payload
+            return _jsonrpc_result(req_id, result)
         except (KeyError, TypeError, ValueError) as exc:
             return _jsonrpc_result(
                 req_id,

@@ -5,6 +5,7 @@ from __future__ import annotations
 import io
 import json
 from pathlib import Path
+from typing import Any
 
 from dlt_doctor.cli.main import build_parser
 from dlt_doctor.mcp_server import SUPPORTED_PROTOCOL_VERSION, handle_message, serve_stdio
@@ -402,3 +403,80 @@ def test_http_transport_round_trip() -> None:
     finally:
         server.shutdown()
         server.server_close()
+
+
+def _check_schema(value: object, schema: dict, path: str = "$") -> list[str]:
+    """Tiny JSON Schema checker (type, enum, required, properties, items)."""
+    errors: list[str] = []
+    types: dict[str, Any] = {
+        "object": dict,
+        "array": list,
+        "string": str,
+        "boolean": bool,
+        "number": (int, float),
+        "integer": int,
+        "null": type(None),
+    }
+    expected = schema.get("type")
+    allowed = [expected] if isinstance(expected, str) else list(expected or [])
+    if allowed and not any(
+        isinstance(value, types[a]) and not (isinstance(value, bool) and a in ("integer", "number"))
+        for a in allowed
+    ):
+        return [f"{path}: expected {expected}, got {type(value).__name__}"]
+    if "enum" in schema and value not in schema["enum"]:
+        errors.append(f"{path}: {value!r} not in {schema['enum']}")
+    if isinstance(value, dict) and "object" in allowed:
+        for key in schema.get("required", []):
+            if key not in value:
+                errors.append(f"{path}: missing required '{key}'")
+        for key, sub in schema.get("properties", {}).items():
+            if key in value:
+                errors.extend(_check_schema(value[key], sub, f"{path}.{key}"))
+    if isinstance(value, list) and "items" in schema:
+        for i, item in enumerate(value):
+            errors.extend(_check_schema(item, schema["items"], f"{path}[{i}]"))
+    return errors
+
+
+def test_structured_content_matches_declared_output_schema(tmp_path: Path) -> None:
+    """Tools with an outputSchema must return structuredContent that validates against it."""
+    (tmp_path / "etl.py").write_text(
+        "df = spark.read.table('orders')\nrows = df.collect()\n", encoding="utf-8"
+    )
+    udf_code = "from pyspark.sql.functions import udf\n@udf('string')\ndef f(x):\n    return x\n"
+    cases = {
+        "analyze_pyspark_source": {"source_code": udf_code},
+        "analyze_sql_source": {
+            "sql_code": "CREATE OR REFRESH STREAMING TABLE t ("
+            "CONSTRAINT c EXPECT (a > 0) ON VIOLATION DROP ROW) AS SELECT * FROM STREAM(LIVE.s);"
+        },
+        "scan_pipeline_directory": {"directory_path": str(tmp_path)},
+        "forecast_dbu_cost": {"files_per_hour": 500, "avg_file_mb": 20.0},
+        "audit_compaction_debt": {
+            "table_name": "main.gold.orders",
+            "file_sizes_bytes": [1_000_000] * 50,
+        },
+    }
+    tools = {
+        t["name"]: t
+        for t in handle_message({"jsonrpc": "2.0", "id": 1, "method": "tools/list"})["result"][
+            "tools"
+        ]
+    }
+    declared = {n for n, t in tools.items() if "outputSchema" in t}
+    assert declared == set(cases)
+    for name, args in cases.items():
+        resp = handle_message(
+            {
+                "jsonrpc": "2.0",
+                "id": 2,
+                "method": "tools/call",
+                "params": {"name": name, "arguments": args},
+            }
+        )
+        result = resp["result"]
+        assert result["isError"] is False, name
+        assert "structuredContent" in result, name
+        assert _check_schema(result["structuredContent"], tools[name]["outputSchema"]) == [], name
+        assert json.loads(result["content"][0]["text"]) == result["structuredContent"], name
