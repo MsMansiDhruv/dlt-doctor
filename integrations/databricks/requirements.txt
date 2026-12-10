@@ -1,1 +1,1 @@
-dlt-doctor @ git+https://github.com/MsMansiDhruv/dlt-doctor.git@4d4bf6c9c79fede55dc8cafa87bc3a2afd3dadbe
+dlt-doctor @ git+https://github.com/MsMansiDhruv/dlt-doctor.git@f6e33e7449d377c38572139c509216d05d789137
