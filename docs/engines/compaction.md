@@ -1,6 +1,6 @@
 # Compaction Debt (`CompactionDoctor`)
 
-High-velocity streaming ingestion creates thousands of small Delta files (under 32MB). This degrades driver partition planning and query scan times by up to **18.8x**.
+High-velocity streaming ingestion creates thousands of small Delta files (under 32MB). This degrades driver partition planning and query scan times. See [Benchmarks](../benchmarks.md) for a measured before/after.
 
 ## Compaction Debt Analysis
 

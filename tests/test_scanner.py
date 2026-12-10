@@ -83,3 +83,50 @@ df_res = (
     html = audit_code_cell(code, cell_title="Orders Staging Cell")
     assert "Orders Staging Cell" in html
     assert "HEALTH SCORE" in html
+
+
+# --- PYSPARK-005: repeated actions are counted per DataFrame variable -------------------
+
+
+def _p005(source: str) -> list:
+    from dlt_doctor.catalyst import PlanDoctor
+
+    return [f for f in PlanDoctor().analyze_source_code(source) if f.rule_id == "PYSPARK-005"]
+
+
+def test_pyspark005_flags_two_actions_on_same_dataframe() -> None:
+    src = "df = spark.read.table('t')\nprint(df.count())\nprint(df.count())\n"
+    findings = _p005(src)
+    assert len(findings) == 1
+    assert findings[0].line_number == 3
+    assert "'df'" in findings[0].impact_summary
+
+
+def test_pyspark005_ignores_single_action_per_dataframe() -> None:
+    src = "a = spark.read.table('a')\nb = spark.read.table('b')\na.count()\nb.count()\n"
+    assert _p005(src) == []
+
+
+def test_pyspark005_cache_on_one_dataframe_does_not_hide_another() -> None:
+    src = (
+        "a = spark.read.table('a').cache()\n"
+        "b = spark.read.table('b')\n"
+        "a.count(); a.count()\n"
+        "b.count(); b.count()\n"
+    )
+    findings = _p005(src)
+    assert len(findings) == 1
+    assert "'b'" in findings[0].impact_summary
+
+
+def test_pyspark005_persist_call_suppresses() -> None:
+    src = "df = spark.read.table('t')\ndf.persist()\ndf.count()\ndf.count()\n"
+    assert _p005(src) == []
+
+
+def test_pyspark005_scopes_are_independent() -> None:
+    src = (
+        "def f():\n    df = spark.read.table('t')\n    df.count()\n"
+        "def g():\n    df = spark.read.table('t')\n    df.count()\n"
+    )
+    assert _p005(src) == []
