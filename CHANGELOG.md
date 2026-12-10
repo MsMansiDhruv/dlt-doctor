@@ -11,23 +11,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Project URLs in `pyproject.toml` (Homepage, Repository, Issues, Documentation, Changelog) and `CONTRIBUTING.md` pointed at the wrong GitHub owner; they now point to `MsMansiDhruv/dlt-doctor`.
 - `PYSPARK-005` (repeated actions without caching) now uses the Python AST and counts actions per DataFrame variable and function scope. Previously it counted matching text across the whole file, needed 3 or more actions, and was silenced by any `.cache()` anywhere in the file. It now also covers `.first()`, `.head()` and `.toPandas()`, and reports the DataFrame name and line.
 - `SYNTAX-001` false positives on Databricks `.py` notebook cells containing IPython shell escapes such as `!pip install` (8 of 9 hits on `databricks/delta-live-tables-notebooks`).
-
 - Notebook parsing: non-Python cells (`%sh`, `%scala`, `%r`, unknown `%%` cell magics, and cells in Scala/SQL/R notebooks) are skipped instead of parsed as Python; indented `%pip` lines inside `if`/`else` blocks no longer break the block; inline `x = ! cmd` shell captures are handled.
 - `PYSPARK-005` no longer treats `F.count()` (`pyspark.sql.functions`) as a DataFrame action.
 - Source files in UTF-16 or legacy single-byte encodings are read instead of failing with a parse error; a file that still cannot be read is reported at LOW severity, not CRITICAL.
 
-### Changed (behaviour)
+### Changed
 - `DD001` is now `LOW` by default for tables that do not match `regulated_tables` (still `HIGH` for regulated tables). Override with `severity_overrides`.
 - `PYSPARK-*` performance rules are no longer reported for test files (`test_*.py`, `*_test.py`, `conftest.py`, or under a `tests/` directory). Set `include_tests = true` in config to restore them.
+- Removed unsourced performance figures and competitor price claims from the docs; benchmark numbers now come from the notebook above.
 
 ### Added
 - MCP Streamable HTTP transport: `dlt-doctor mcp --transport http [--host --port --path]`, with a `/health` endpoint and protocol-version negotiation. Needed to host the server as a Databricks App for Genie Code.
+- MCP server answers `OPTIONS` and sends CORS headers for Databricks workspace origins.
 - Four MCP tools: `analyze_notebook_source`, `heal_dlt_source`, `generate_late_data_merge`, `generate_cdc_merge`.
-- `integrations/databricks/`: Databricks App files (`app.yaml`, `requirements.txt`), a Genie Code skill (`SKILL.md`) and a setup guide; also published as `docs/genie.md`.
+- `integrations/databricks/`: Databricks App files (`app.yaml`, `requirements.txt`), two Genie Code skills (`dlt-doctor-review` for the MCP server, `dlt-doctor-review-cli` for the installed package) and a setup guide; also published as `docs/genie.md`.
 - `benchmarks/databricks/bench_databricks.py`: a Databricks notebook that runs six scenarios on a real workspace and records raw results, environment and per-run timings.
-
-### Changed
-- Removed unsourced performance figures and competitor price claims from the docs; benchmark numbers now come from the notebook above.
 
 ## [0.6.1] - 2026-11-22
 
