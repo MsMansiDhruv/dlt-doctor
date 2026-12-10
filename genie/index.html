@@ -80,7 +80,7 @@
     <div data-md-component="skip">
       
         
-        <a href="#use-dlt-doctor-with-databricks-genie-code" class="md-skip">
+        <a href="#use-dlt-doctor-from-databricks-genie-code" class="md-skip">
           Skip to content
         </a>
       
@@ -1536,7 +1536,7 @@
   
 
 
-<h1 id="use-dlt-doctor-with-databricks-genie-code">Use dlt-doctor with Databricks Genie Code</h1>
+<h1 id="use-dlt-doctor-from-databricks-genie-code">Use dlt-doctor from Databricks Genie Code</h1>
 <p>Genie Code can call dlt-doctor as an MCP tool. It then checks pipeline code with real rules and returns concrete
 fixes, instead of guessing.</p>
 <p>There are two parts. You can use either on its own.</p>
@@ -1562,26 +1562,39 @@ fixes, instead of guessing.</p>
 </tbody>
 </table>
 <p>Genie Code supports MCP servers and skills in <strong>Agent mode</strong> only.</p>
+<p><strong>Status:</strong> the MCP server was deployed on a Databricks Free Edition workspace, added to Genie Code, and Genie Code
+called <code>analyze_pyspark_source</code> through it. The skill file has not been tested in Genie Code yet.</p>
 <h2 id="1-deploy-the-mcp-server-as-a-databricks-app">1. Deploy the MCP server as a Databricks App</h2>
+<p>Easiest, from a Git repository (no files to copy):</p>
 <ol>
-<li>Copy <code>app.yaml</code> and <code>requirements.txt</code> from this folder to a workspace folder, for example
-   <code>/Workspace/Users/&lt;you&gt;/mcp-dlt-doctor/</code>.</li>
-<li>In your workspace open <strong>Compute &gt; Apps &gt; Create app</strong>, name it <code>mcp-dlt-doctor</code> (the name must start with <code>mcp-</code>),
-   and deploy from that folder. With the Databricks CLI:
-   <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>databricks<span class="w"> </span>apps<span class="w"> </span>create<span class="w"> </span>mcp-dlt-doctor
+<li>In your workspace open <strong>Compute &gt; Apps &gt; Create app &gt; Create a custom app</strong>.</li>
+<li>Name it <code>mcp-dlt-doctor</code> (the name must start with <code>mcp-</code>).</li>
+<li>On the Git step enter <code>https://github.com/MsMansiDhruv/dlt-doctor</code>, the branch <code>main</code>, and the source path
+   <code>integrations/databricks</code>. Create the app and wait for it to reach <strong>Running</strong> (about 3 minutes).</li>
+<li>The endpoint is <code>https://&lt;app-url&gt;/mcp</code>, and <code>https://&lt;app-url&gt;/health</code> should return <code>{"status": "ok", ...}</code>.
+   Anyone who calls it needs <code>CAN USE</code> on the app.</li>
+</ol>
+<p>To use the Databricks CLI instead:
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>databricks<span class="w"> </span>apps<span class="w"> </span>create<span class="w"> </span>mcp-dlt-doctor
 <a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>databricks<span class="w"> </span>sync<span class="w"> </span>.<span class="w"> </span><span class="s2">"/Users/</span><span class="nv">$DATABRICKS_USERNAME</span><span class="s2">/mcp-dlt-doctor"</span>
 <a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>databricks<span class="w"> </span>apps<span class="w"> </span>deploy<span class="w"> </span>mcp-dlt-doctor<span class="w"> </span>--source-code-path<span class="w"> </span><span class="s2">"/Workspace/Users/</span><span class="nv">$DATABRICKS_USERNAME</span><span class="s2">/mcp-dlt-doctor"</span>
-</code></pre></div></li>
-<li>The endpoint is <code>https://&lt;app-url&gt;/mcp</code>. Anyone who calls it needs <code>CAN USE</code> on the app.</li>
-</ol>
+</code></pre></div></p>
 <p>The server has no login of its own. Databricks Apps authenticates callers, so do not expose it any other way.
 It runs offline on the text it is given and never reads your tables.</p>
+<p><strong>Redeploying after a new release:</strong> <code>requirements.txt</code> installs the package from GitHub. Databricks keeps the old
+copy if the version number has not changed, so pin to a commit or a new version when you want an update.</p>
 <h2 id="2-connect-it-to-genie-code">2. Connect it to Genie Code</h2>
-<p>Open Genie Code, then <strong>Settings &gt; MCP Servers &gt; Add Server &gt; Databricks App</strong>, and pick <code>mcp-dlt-doctor</code>.</p>
+<p>Open Genie Code, then <strong>Customizations &gt; Connectors &gt; Add MCP server</strong>, choose <strong>Custom MCP Server</strong>, pick
+<code>mcp-dlt-doctor</code>, and save. The first time you open the app URL in a browser, Databricks asks you to authorize the app.
+Use a new chat and ask for the tool by name the first time, for example:
+"Do not edit anything. Call <code>analyze_pyspark_source</code> on this code and tell me the findings."</p>
+<p>Genie Code may edit notebooks when it works in Agent mode. Keep it away from notebooks you care about until you trust it.</p>
 <h2 id="3-add-the-skill-optional-but-recommended">3. Add the skill (optional but recommended)</h2>
 <p>Upload <code>skills/dlt-doctor-review/</code> from <strong>Genie Code &gt; Customizations &gt; Skills &gt; New &gt; Upload</strong>, or copy it to
 <code>/Workspace/.assistant/skills/dlt-doctor-review/SKILL.md</code> (everyone) or
 <code>/Users/&lt;you&gt;/.assistant/skills/dlt-doctor-review/SKILL.md</code> (just you).</p>
+<p>If you cannot attach the MCP server, use <code>skills/dlt-doctor-review-cli/</code> instead. It tells Genie Code to run the installed
+<code>dlt-doctor</code> package (<code>%pip install dlt-doctor</code>, then <code>dlt-doctor analyze</code>). It has not been tested in Genie Code.</p>
 <h2 id="try-it">Try it</h2>
 <ul>
 <li>"Review this notebook with dlt-doctor and fix anything critical."</li>
