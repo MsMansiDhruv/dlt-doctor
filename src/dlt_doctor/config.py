@@ -30,6 +30,7 @@ class DoctorConfig:
     has_explicit_regulated_tables: bool = False
     per_file_ignores: dict[str, list[str]] = field(default_factory=dict)
     severity_overrides: dict[str, DiagnosticSeverity] = field(default_factory=dict)
+    include_tests: bool = False
 
     def is_rule_enabled(self, rule_id: str, file_name: str | None = None) -> bool:
         """Check if a rule is enabled considering select, ignore, and per-file ignores."""
@@ -139,4 +140,5 @@ def _parse_config_dict(data: dict[str, Any]) -> DoctorConfig:
         has_explicit_regulated_tables=has_explicit_reg,
         per_file_ignores=data.get("per_file_ignores", {}),
         severity_overrides=severity_overrides,
+        include_tests=bool(data.get("include_tests", False)),
     )

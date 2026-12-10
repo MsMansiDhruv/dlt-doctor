@@ -34,7 +34,7 @@ def test_rule_registry_contains_all_rules() -> None:
     r1 = get_rule("dd001")
     assert r1 is not None
     assert r1.id == "DD001"
-    assert r1.default_severity == DiagnosticSeverity.MEDIUM
+    assert r1.default_severity == DiagnosticSeverity.LOW
     assert rule_exists("PYSPARK-001")
     assert not rule_exists("NONEXISTENT-999")
 
@@ -52,7 +52,7 @@ def clean_records():
     findings_dlt = doctor.analyze_source_code(code_dlt)
     dd001_dlt = [f for f in findings_dlt if f.rule_id == "DD001"]
     assert len(dd001_dlt) == 1
-    assert dd001_dlt[0].severity == DiagnosticSeverity.MEDIUM
+    assert dd001_dlt[0].severity == DiagnosticSeverity.LOW
     assert "Dropped rows' contents are not persisted anywhere" in dd001_dlt[0].impact_summary
 
     code_dp = """

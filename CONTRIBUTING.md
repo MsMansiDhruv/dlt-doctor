@@ -6,7 +6,7 @@ Thank you for your interest in contributing to dlt-doctor!
 
 1. Clone the repository:
    ```bash
-   git clone https://github.com/mansidhr/dlt-doctor.git
+   git clone https://github.com/MsMansiDhruv/dlt-doctor.git
    cd dlt-doctor
    ```
 

@@ -1,7 +1,5 @@
 <div align="center">
 
-<img src="https://raw.githubusercontent.com/MsMansiDhruv/dlt-doctor/main/assets/dlt-doctor-mascot.svg" alt="dlt-doctor visual identity" width="100%" />
-
 <p align="center">
   <strong>Production Optimization Engine and Quality Accelerator for Databricks Lakeflow Spark Declarative Pipelines, DLT, and PySpark</strong>
 </p>
@@ -19,10 +17,9 @@
 
 <p align="center">
   <a href="https://msmansidhruv.github.io/dlt-doctor/">Documentation</a> •
-  <a href="#the-story">The Problem</a> •
+  <a href="#why">Why</a> •
   <a href="#showcase-video">Video</a> •
   <a href="#benchmarks">Benchmarks</a> •
-  <a href="#where-dlt-doctor-fits">Where It Fits</a> •
   <a href="#diagnostic-rules">Diagnostic Rules</a> •
   <a href="#quickstart">Quickstart</a> •
   <a href="#model-context-protocol-mcp">MCP Server</a> •
@@ -36,16 +33,16 @@
 
 ---
 
-## The Story
+## Why
 
-Every data engineer working on Databricks Lakeflow Spark Declarative Pipelines (formerly Delta Live Tables) knows the exact feeling:
+Two things go wrong quietly in Databricks pipelines: `expect_or_drop` throws away rows with no record of what was dropped, and slow patterns (row-by-row Python UDFs, repeated actions on an uncached DataFrame) get merged because nothing flags them.
 
-It is 2 AM. Your streaming pipeline crashes with `DeltaAnalysisException: Cannot perform Merge as multiple source rows matched`. Or worse: native DLT `expect_or_drop` dropped 50,000 regulatory records with no record-level trace, and nobody noticed until audit season. You spin up an interactive cluster to debug, burning DBUs while waiting 4 minutes for workers to allocate, only to discover that someone chained 8 `.withColumn()` calls and wrote a row-level Python `@udf` that disabled Whole-Stage CodeGen and created massive JVM-to-Python socket serialization.
+`dlt-doctor` checks the code before it runs, with no cluster:
+- **Static checks** on PySpark, DLT and SQL source, locally or in CI.
+- **A rewrite for `expect_or_drop`** that routes bad rows to a quarantine table (`dlt-doctor heal`).
+- **Generated MERGE SQL** for late-arriving data and duplicate-key CDC.
 
-`dlt-doctor` is the antidote:
-- **Zero cluster spend**: Statically audits your PySpark AST and configurations locally or inside CI before code merges.
-- **Helps prevent silent data loss**: Intercepts destructive `expect_or_drop` policies and synthesizes complete, disjoint, three-valued-logic NULL-safe single-pass quarantine streams via `dlt-doctor heal`.
-- **Surgical healing**: Calculates bounded late-data partition blast radii to restate historical rolling windows without full-table scans.
+Measured results, and what could not be reproduced, are in [docs/benchmarks.md](docs/benchmarks.md).
 
 ---
 
@@ -67,26 +64,18 @@ It is 2 AM. Your streaming pipeline crashes with `DeltaAnalysisException: Cannot
 
 ## Benchmarks
 
-### Static Analyzer Throughput (Locally Measured)
+Measured on a real Databricks workspace (Free Edition, serverless, 20M rows). Full method, raw numbers and the scenarios that did **not** show a gain are in [docs/benchmarks.md](docs/benchmarks.md).
 
-Measured on an AMD Ryzen 7 5800H (16 vCPUs, 3.2GHz, 16GB RAM) running Python 3.11 with zero JVM cluster overhead across 25 production-scale pipeline files:
+| Scenario | Result |
+| :--- | :--- |
+| Python UDF replaced by native expression | 13.2 s to 0.55 s (about 24x) |
+| Late-data MERGE bounded to affected window | 1.17x faster here; the same files were rewritten either way |
+| Compacting 1,500 small files | 0.69 s to 0.51 s (1.36x) |
+| Skew salting | slower on this data (0.44 s vs 0.56 s) |
+| `expect_or_drop` vs quarantine | 400,000 rows lost under drop; 0 unaccounted under quarantine |
+| CDC with duplicate keys | naive MERGE fails; deduplicated MERGE succeeds |
 
-| Benchmark Task | Workload Scale | Measured Latency | Throughput |
-| :--- | :--- | :--- | :--- |
-| **Single-Pass Heal** | 10 DLT expectation tables | 4.2 ms | **Sub-5ms per table code synthesis** |
-| **Multi-File Directory Scan** | 25 pipeline source files | 35.9 ms | **~700 files/sec** |
-
----
-
-## Where dlt-doctor Fits
-
-| Architectural Dimension | Native Lakeflow / DLT | DQX / Great Expectations | Commercial SaaS (Monte Carlo / Anomalo) | dlt-doctor |
-| :--- | :--- | :--- | :--- | :--- |
-| **Cluster Cost** | Standard DLT compute | Executes assertions inside Spark tasks | Queries live tables post-run | **Zero cluster cost** (runs offline via AST in <5ms per file) |
-| **Data Loss Prevention** | `expect_or_drop` purges rows without persisting payloads | Supports quarantine routing in DQX (runtime compute); GE typically halts or warns | Read-only alerting after corruption lands | **Single-pass NULL-safe quarantine routing** |
-| **Actionability** | Log metrics to event log | Assertion logs | Slack / PagerDuty alert notifications | **Automated code synthesis (`dlt-doctor heal`)** |
-| **Code Inspection** | None (runtime engine) | Runtime dataframe assertions | Black-box table polling | **Deep AST inspection (UDFs, cascades, spills)** |
-| **Licensing** | Databricks runtime license | Open Source library | Commercial proprietary license | **100% Free & Open Source (Apache 2.0)** |
+These are one small workload on one environment, not a general guarantee.
 
 ---
 
@@ -101,7 +90,7 @@ All diagnostic rules are managed in `dlt_doctor.rules` and queryable via `dlt-do
 
 | Rule ID | Evaluated By | Severity | Name | Description |
 | :--- | :--- | :--- | :--- | :--- |
-| `DD001` | `analyze` | `MEDIUM` | Silent data loss from expect_or_drop policy | `expect_or_drop` silently drops non-compliant records from target tables. Dropped rows' contents are not persisted anywhere in the pipeline (only aggregate counts are logged). Use dual-stream quarantine routing to preserve invalid records. |
+| `DD001` | `analyze` | `LOW` (`HIGH` on regulated tables) | Silent data loss from expect_or_drop policy | `expect_or_drop` silently drops non-compliant records from target tables. Dropped rows' contents are not persisted anywhere in the pipeline (only aggregate counts are logged). Use dual-stream quarantine routing to preserve invalid records. |
 | `DD002` | `analyze` | `HIGH` | Quarantine filter is not NULL-safe complement | Quarantine filter does not handle SQL three-valued logic (NULL) for referenced columns. When a condition evaluates to NULL, both target and quarantine filters discard the row. |
 | `DD003` | `analyze` | `INFO` | Dynamic expectation dictionary cannot be statically verified | Expectations are defined dynamically via runtime variables or external sources. Static analysis cannot resolve the expectation conditions. |
 | `DD004` | `analyze` | `HIGH` | Non-deterministic function in expectation condition | Expectation condition uses non-deterministic functions (such as current_timestamp, rand, uuid). Non-deterministic expectations produce inconsistent validation results across streaming micro-batches. |
@@ -260,7 +249,7 @@ Or configure manually in `claude_desktop_config.json` or `.cursor/mcp.json`:
 }
 ```
 
-Provides 5 diagnostic tools (`analyze_pyspark_source`, `analyze_sql_source`, `scan_pipeline_directory`, `forecast_dbu_cost`, `audit_compaction_debt`) and the `dlt-doctor://rules` catalog resource. See the [MCP Documentation](https://msmansidhruv.github.io/dlt-doctor/mcp/) for full protocol schemas.
+Provides 9 tools (`analyze_pyspark_source`, `analyze_sql_source`, `analyze_notebook_source`, `scan_pipeline_directory`, `forecast_dbu_cost`, `audit_compaction_debt`, `heal_dlt_source`, `generate_late_data_merge`, `generate_cdc_merge`) and the `dlt-doctor://rules` catalog resource. See the [MCP Documentation](https://msmansidhruv.github.io/dlt-doctor/mcp/) for full protocol schemas.
 
 ---
 

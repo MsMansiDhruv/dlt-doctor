@@ -169,3 +169,10 @@ You can verify the stdio transport directly using `python -m dlt_doctor mcp` or 
 ```bash
 echo '{"jsonrpc": "2.0", "id": 1, "method": "tools/list", "params": {}}' | dlt-doctor mcp
 ```
+
+## HTTP transport and Databricks Genie Code
+
+`dlt-doctor mcp --transport http` serves the same tools over MCP Streamable HTTP (POST to `/mcp`, health check at
+`/health`). This is the transport Databricks Apps and Genie Code need. The server also exposes four tools beyond
+the original five: `analyze_notebook_source`, `heal_dlt_source`, `generate_late_data_merge` and
+`generate_cdc_merge`. See [Genie Code Integration](genie.md) for deployment steps and a Genie Code skill.

@@ -4,7 +4,7 @@ When late-arriving records enter historical rolling windows (e.g. 7-day or 30-da
 
 ## Bounded Blast Radius
 
-`RestatementDoctor` calculates the exact earliest affected partition date and generates surgical partition-pruned Delta `MERGE` SQL, reducing I/O scan by **up to 98.1%**.
+`RestatementDoctor` calculates the exact earliest affected partition date and generates surgical partition-pruned Delta `MERGE` SQL, so a late-data fix touches only the affected partitions. See [Benchmarks](../benchmarks.md) for measured results.
 
 ## Python API Usage
 

@@ -83,3 +83,79 @@ df_res = (
     html = audit_code_cell(code, cell_title="Orders Staging Cell")
     assert "Orders Staging Cell" in html
     assert "HEALTH SCORE" in html
+
+
+# --- PYSPARK-005: repeated actions are counted per DataFrame variable -------------------
+
+
+def _p005(source: str) -> list:
+    from dlt_doctor.catalyst import PlanDoctor
+
+    return [f for f in PlanDoctor().analyze_source_code(source) if f.rule_id == "PYSPARK-005"]
+
+
+def test_pyspark005_flags_two_actions_on_same_dataframe() -> None:
+    src = "df = spark.read.table('t')\nprint(df.count())\nprint(df.count())\n"
+    findings = _p005(src)
+    assert len(findings) == 1
+    assert findings[0].line_number == 3
+    assert "'df'" in findings[0].impact_summary
+
+
+def test_pyspark005_ignores_single_action_per_dataframe() -> None:
+    src = "a = spark.read.table('a')\nb = spark.read.table('b')\na.count()\nb.count()\n"
+    assert _p005(src) == []
+
+
+def test_pyspark005_cache_on_one_dataframe_does_not_hide_another() -> None:
+    src = (
+        "a = spark.read.table('a').cache()\n"
+        "b = spark.read.table('b')\n"
+        "a.count(); a.count()\n"
+        "b.count(); b.count()\n"
+    )
+    findings = _p005(src)
+    assert len(findings) == 1
+    assert "'b'" in findings[0].impact_summary
+
+
+def test_pyspark005_persist_call_suppresses() -> None:
+    src = "df = spark.read.table('t')\ndf.persist()\ndf.count()\ndf.count()\n"
+    assert _p005(src) == []
+
+
+def test_pyspark005_scopes_are_independent() -> None:
+    src = (
+        "def f():\n    df = spark.read.table('t')\n    df.count()\n"
+        "def g():\n    df = spark.read.table('t')\n    df.count()\n"
+    )
+    assert _p005(src) == []
+
+
+# --- tuning learned from running on public repositories ---------------------------------
+
+
+def test_pyspark005_ignores_functions_module_alias() -> None:
+    src = "from pyspark.sql import functions as F\na = F.count('x')\nb = F.count('y')\n"
+    assert _p005(src) == []
+
+
+def test_scanner_skips_performance_rules_in_test_files(tmp_path: Path) -> None:
+    from dlt_doctor.scanner import DirectoryScanner
+
+    body = "df = spark.table('t')\ndf.count()\ndf.count()\n"
+    (tmp_path / "test_thing.py").write_text(body)
+    (tmp_path / "pipeline.py").write_text(body)
+    report = DirectoryScanner().scan_directory(tmp_path)
+    by_name = {r.pipeline_name: r for r in report.file_reports}
+    assert by_name["test_thing.py"].findings == []
+    assert any(f.rule_id == "PYSPARK-005" for f in by_name["pipeline.py"].findings)
+
+
+def test_scanner_reads_utf16_and_latin1_without_parse_failure(tmp_path: Path) -> None:
+    from dlt_doctor.scanner import DirectoryScanner
+
+    (tmp_path / "a.py").write_bytes("x = 1\n".encode("utf-16"))
+    (tmp_path / "b.py").write_bytes(b"# caf\xe9\nx = 1\n")
+    report = DirectoryScanner().scan_directory(tmp_path)
+    assert all(not r.findings for r in report.file_reports)

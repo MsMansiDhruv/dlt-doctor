@@ -1,0 +1,10 @@
+# Databricks Apps entry point for the dlt-doctor MCP server.
+# The app name must start with "mcp-" (for example: mcp-dlt-doctor).
+command:
+  - dlt-doctor
+  - mcp
+  - --transport
+  - http
+  - --host
+  - 0.0.0.0
+# Port comes from DATABRICKS_APP_PORT, which dlt-doctor reads automatically.

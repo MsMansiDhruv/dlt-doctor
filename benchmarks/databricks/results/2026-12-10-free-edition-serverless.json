@@ -1,0 +1,28 @@
+{
+  "note": "Summary of the notebook's printed results (benchmarks/databricks/bench_databricks.py). Every number below was copied from the run output; per-run timings are kept.",
+  "environment": {
+    "platform": "Databricks Free Edition, serverless notebook compute",
+    "spark_version": "4.2.0",
+    "dlt_doctor_version": "0.6.1 (PyPI)",
+    "rows": 20000000,
+    "dataset_size_bytes": 48219992,
+    "dataset_files": 365,
+    "runs_per_measurement": 3,
+    "warmup_runs": 1,
+    "started_utc": "2026-12-10T05:26:37Z",
+    "cluster_tags_available": false
+  },
+  "results": [
+    {"scenario": "S1_late_backfill", "variant": "full_table_merge", "source": "hand_written", "median_s": 4.881, "runs_s": [5.675, 4.881, 4.618], "late_rows": 383565, "files_rewritten": 7, "bytes_removed": 924268, "scan_time_ms_last_run": 1108, "rewrite_time_ms_last_run": 2792},
+    {"scenario": "S1_late_backfill", "variant": "bounded_merge", "source": "dlt_doctor", "median_s": 4.179, "runs_s": [4.109, 4.242, 4.179], "late_rows": 383565, "files_rewritten": 7, "bytes_removed": 924268, "scan_time_ms_last_run": 1106, "rewrite_time_ms_last_run": 2435},
+    {"scenario": "S2_udf", "variant": "python_udf", "source": "baseline", "median_s": 13.181, "runs_s": [13.661, 12.832, 13.181]},
+    {"scenario": "S2_udf", "variant": "native_expressions", "source": "hand_written", "median_s": 0.552, "runs_s": [0.547, 0.552, 0.563]},
+    {"scenario": "S3_small_files", "variant": "fragmented", "source": "baseline", "num_files": 1500, "size_bytes": 109533494, "median_s": 0.693, "runs_s": [0.693, 0.847, 0.657]},
+    {"scenario": "S3_small_files", "variant": "after_optimize", "source": "dlt_doctor", "num_files": 2, "size_bytes": 105746552, "median_s": 0.51, "runs_s": [0.483, 0.51, 0.662]},
+    {"scenario": "S4_skew", "variant": "plain_join", "source": "baseline", "median_s": 0.442, "runs_s": [0.461, 0.442, 0.41]},
+    {"scenario": "S4_skew", "variant": "salted_join", "source": "hand_written", "salts": 16, "median_s": 0.563, "runs_s": [0.563, 0.607, 0.545]},
+    {"scenario": "S5_quarantine", "variant": "drop_vs_dual_route", "source": "hand_written", "rows_in": 20000000, "rows_lost_drop_mode": 400000, "rows_quarantined_dual_route": 400000, "rows_unaccounted_dual_route": 0},
+    {"scenario": "S6_cdc", "variant": "naive_merge", "source": "hand_written", "raised": true, "error": "DELTA_MULTIPLE_SOURCE_ROW_MATCHING_TARGET_ROW_IN_MERGE"},
+    {"scenario": "S6_cdc", "variant": "deduped_merge", "source": "dlt_doctor_pattern", "raised": false, "rows_updated": 500}
+  ]
+}

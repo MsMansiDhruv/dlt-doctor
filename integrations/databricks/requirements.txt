@@ -1,0 +1,4 @@
+# Use a released version once it includes the HTTP transport (0.6.2 or later), e.g.:
+#   dlt-doctor>=0.6.2
+# Until then, install from GitHub main:
+dlt-doctor @ git+https://github.com/MsMansiDhruv/dlt-doctor.git@main

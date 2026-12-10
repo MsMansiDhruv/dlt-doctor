@@ -28,11 +28,11 @@ dependencies = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/mansidhr/dlt-doctor"
-Documentation = "https://mansidhr.github.io/dlt-doctor/"
-Repository = "https://github.com/mansidhr/dlt-doctor.git"
-Issues = "https://github.com/mansidhr/dlt-doctor/issues"
-Changelog = "https://github.com/mansidhr/dlt-doctor/blob/main/CHANGELOG.md"
+Homepage = "https://github.com/MsMansiDhruv/dlt-doctor"
+Documentation = "https://msmansidhruv.github.io/dlt-doctor/"
+Repository = "https://github.com/MsMansiDhruv/dlt-doctor.git"
+Issues = "https://github.com/MsMansiDhruv/dlt-doctor/issues"
+Changelog = "https://github.com/MsMansiDhruv/dlt-doctor/blob/main/CHANGELOG.md"
 
 [project.optional-dependencies]
 dev = [

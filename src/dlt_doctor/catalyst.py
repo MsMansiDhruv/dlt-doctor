@@ -5,6 +5,7 @@ from __future__ import annotations
 import ast
 import enum
 import re
+from collections.abc import Iterator
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
@@ -399,32 +400,98 @@ class PlanDoctor:
 
         return findings
 
+    _ACTION_ATTRS = frozenset({"count", "show", "collect", "take", "first", "head", "toPandas"})
+    _CACHE_ATTRS = frozenset({"cache", "persist"})
+
     def _detect_repeated_actions(self, source_code: str) -> list[DiagnosticFinding]:
+        """Flag a DataFrame variable that runs 2+ actions without being cached.
+
+        Counting is per variable and per function scope, so unrelated DataFrames do not
+        add up, and a ``.cache()`` on one DataFrame does not hide another.
+        """
+        try:
+            tree = ast.parse(source_code)
+        except SyntaxError:
+            return []
+
         findings: list[DiagnosticFinding] = []
-        lines = source_code.splitlines()
-        action_names = [".count()", ".show(", ".collect()", ".take("]
-        action_calls = 0
+        module_aliases = self._functions_module_aliases(tree)
+        scopes: list[ast.AST] = [tree]
+        scopes.extend(
+            n for n in ast.walk(tree) if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))
+        )
 
-        for _idx, line in enumerate(lines, 1):
-            if any(act in line for act in action_names):
-                action_calls += 1
+        for scope in scopes:
+            actions: dict[str, list[tuple[int, str]]] = {}
+            cached: set[str] = set()
+            for node in self._walk_scope(scope):
+                if isinstance(node, ast.Assign) and self._is_cache_call(node.value):
+                    cached.update(t.id for t in node.targets if isinstance(t, ast.Name))
+                if not (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)):
+                    continue
+                target = node.func.value
+                if not isinstance(target, ast.Name) or target.id in module_aliases:
+                    continue
+                if node.func.attr in self._CACHE_ATTRS:
+                    cached.add(target.id)
+                elif node.func.attr in self._ACTION_ATTRS:
+                    actions.setdefault(target.id, []).append((node.lineno, node.func.attr))
 
-        if action_calls >= 3 and ".cache()" not in source_code and ".persist(" not in source_code:
-            findings.append(
-                DiagnosticFinding(
-                    rule_id="PYSPARK-005",
-                    severity=DiagnosticSeverity.HIGH,
-                    title="Multiple action calls without DataFrame caching",
-                    impact_summary=(
-                        f"Detected {action_calls} action calls (.count/.show/.collect) "
-                        "without .cache() or .persist(). Upstream pipeline lineage will re-execute from source."
-                    ),
-                    recommendation=(
-                        "Persist the intermediate DataFrame before running multiple actions: "
-                        "df.persist(StorageLevel.MEMORY_AND_DISK)."
-                    ),
-                    estimated_dbu_impact="High",
+            for name, calls in sorted(actions.items()):
+                if len(calls) < 2 or name in cached:
+                    continue
+                calls.sort()
+                kinds = ", ".join(f".{attr}()" for _, attr in calls)
+                findings.append(
+                    DiagnosticFinding(
+                        rule_id="PYSPARK-005",
+                        severity=DiagnosticSeverity.HIGH,
+                        title="Multiple action calls without DataFrame caching",
+                        impact_summary=(
+                            f"DataFrame '{name}' runs {len(calls)} actions ({kinds}) without "
+                            ".cache() or .persist(). Each action re-executes its lineage "
+                            "from source."
+                        ),
+                        recommendation=(
+                            f"Persist '{name}' before the first action: "
+                            f"{name} = {name}.persist(StorageLevel.MEMORY_AND_DISK), "
+                            "and unpersist it when done."
+                        ),
+                        line_number=calls[1][0],
+                        estimated_dbu_impact="High",
+                    )
                 )
-            )
 
         return findings
+
+    @staticmethod
+    def _functions_module_aliases(tree: ast.AST) -> set[str]:
+        """Names bound to pyspark.sql.functions (e.g. F). F.count() is not a DataFrame action."""
+        aliases = {"F", "functions", "sf"}
+        for node in ast.walk(tree):
+            if isinstance(node, ast.ImportFrom) and node.module == "pyspark.sql":
+                aliases.update(a.asname or a.name for a in node.names if a.name == "functions")
+            elif isinstance(node, ast.Import):
+                aliases.update(
+                    a.asname for a in node.names if a.name == "pyspark.sql.functions" and a.asname
+                )
+        return aliases
+
+    @staticmethod
+    def _is_cache_call(node: ast.AST) -> bool:
+        return (
+            isinstance(node, ast.Call)
+            and isinstance(node.func, ast.Attribute)
+            and node.func.attr in PlanDoctor._CACHE_ATTRS
+        )
+
+    @staticmethod
+    def _walk_scope(scope: ast.AST) -> Iterator[ast.AST]:
+        """Yield nodes of one scope, without descending into nested function bodies."""
+        stack = list(ast.iter_child_nodes(scope))
+        while stack:
+            node = stack.pop()
+            yield node
+            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda)):
+                continue
+            stack.extend(ast.iter_child_nodes(node))
