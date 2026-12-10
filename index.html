@@ -322,6 +322,25 @@
   
   
     <li class="md-tabs__item">
+      <a href="genie/" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Genie Code Integration
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
       <a href="interactive/" class="md-tabs__link">
         
   
@@ -727,6 +746,33 @@
   
   
     <li class="md-nav__item">
+      <a href="genie/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Genie Code Integration
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="interactive/" class="md-nav__link">
         
   
@@ -767,10 +813,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_8" >
         
           
-          <label class="md-nav__link" for="__nav_7" id="__nav_7_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_8" id="__nav_8_label" tabindex="0">
             
   
   
@@ -788,8 +834,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_7">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_8_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_8">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -1218,10 +1264,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_8" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_9" >
         
           
-          <label class="md-nav__link" for="__nav_8" id="__nav_8_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_9" id="__nav_9_label" tabindex="0">
             
   
   
@@ -1239,8 +1285,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_8_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_8">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_9_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_9">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -1502,7 +1548,7 @@
 <ul>
 <li><strong>Zero Cluster Spend</strong>: Catches chained <code>.withColumn()</code> cascades, row-level Python <code>@udf</code> serialization, and schema drift before code deploys to production clusters.</li>
 <li><strong>Zero Silent Data Loss</strong>: Eliminates destructive DLT <code>expect_or_drop</code> rules, automatically synthesizing dual-routing clean and quarantine streams.</li>
-<li><strong>Surgical Late-Data Healing</strong>: Restates historical rolling windows with <strong>98.1% less I/O scan</strong> than full-table reloads by calculating bounded partition blast radii.</li>
+<li><strong>Surgical Late-Data Healing</strong>: Restates a bounded window of historical partitions instead of reloading the whole table, by calculating the partition blast radius. See <a href="benchmarks/">Benchmarks</a> for measured results and their limits.</li>
 <li><strong>Interactive Databricks Notebook Extension</strong>: Inspects code cells interactively with <code>%load_ext dlt_doctor</code> and <code>%%dlt_doctor</code> before cluster execution.</li>
 <li><strong>Live Workspace Telemetry</strong>: Inspects live Delta tables via Databricks SQL Statements API to report small-file fragmentation debt and safe VACUUM retention windows.</li>
 </ul>

@@ -322,6 +322,25 @@
   
   
     <li class="md-tabs__item">
+      <a href="../../genie/" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Genie Code Integration
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
       <a href="../../interactive/" class="md-tabs__link">
         
   
@@ -621,6 +640,33 @@
   
   
     <li class="md-nav__item">
+      <a href="../../genie/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Genie Code Integration
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../interactive/" class="md-nav__link">
         
   
@@ -666,10 +712,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7" checked>
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_8" checked>
         
           
-          <label class="md-nav__link" for="__nav_7" id="__nav_7_label" tabindex="">
+          <label class="md-nav__link" for="__nav_8" id="__nav_8_label" tabindex="">
             
   
   
@@ -687,8 +733,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="true">
-          <label class="md-nav__title" for="__nav_7">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_8_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_8">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -1186,10 +1232,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_8" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_9" >
         
           
-          <label class="md-nav__link" for="__nav_8" id="__nav_8_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_9" id="__nav_9_label" tabindex="0">
             
   
   
@@ -1207,8 +1253,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_8_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_8">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_9_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_9">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -1408,7 +1454,7 @@
 
 
 <h1 id="compaction-debt-compactiondoctor">Compaction Debt (<code>CompactionDoctor</code>)</h1>
-<p>High-velocity streaming ingestion creates thousands of small Delta files (under 32MB). This degrades driver partition planning and query scan times by up to <strong>18.8x</strong>.</p>
+<p>High-velocity streaming ingestion creates thousands of small Delta files (under 32MB). This degrades driver partition planning and query scan times. See <a href="../../benchmarks/">Benchmarks</a> for a measured before/after.</p>
 <h2 id="compaction-debt-analysis">Compaction Debt Analysis</h2>
 <p><code>CompactionDoctor</code> analyzes file size distributions from Delta log metadata:
 - Measures percentage of small files (&lt; 32MB).

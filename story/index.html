@@ -324,6 +324,25 @@
   
   
     <li class="md-tabs__item">
+      <a href="../genie/" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Genie Code Integration
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
       <a href="../interactive/" class="md-tabs__link">
         
   
@@ -573,10 +592,10 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#the-antidote" class="md-nav__link">
+  <a href="#what-dlt-doctor-does" class="md-nav__link">
     <span class="md-ellipsis">
       
-        The Antidote
+        What dlt-doctor does
       
     </span>
   </a>
@@ -679,6 +698,33 @@
   
   
     <li class="md-nav__item">
+      <a href="../genie/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Genie Code Integration
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../interactive/" class="md-nav__link">
         
   
@@ -719,10 +765,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_8" >
         
           
-          <label class="md-nav__link" for="__nav_7" id="__nav_7_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_8" id="__nav_8_label" tabindex="0">
             
   
   
@@ -740,8 +786,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_7">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_8_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_8">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -1170,10 +1216,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_8" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_9" >
         
           
-          <label class="md-nav__link" for="__nav_8" id="__nav_8_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_9" id="__nav_9_label" tabindex="0">
             
   
   
@@ -1191,8 +1237,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_8_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_8">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_9_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_9">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -1345,10 +1391,10 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#the-antidote" class="md-nav__link">
+  <a href="#what-dlt-doctor-does" class="md-nav__link">
     <span class="md-ellipsis">
       
-        The Antidote
+        What dlt-doctor does
       
     </span>
   </a>
@@ -1385,16 +1431,16 @@
 <p>It is 2 AM. Your streaming pipeline crashes with:
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>DeltaAnalysisException: Cannot perform Merge as multiple source rows matched
 </code></pre></div></p>
-<p>Or worse: native Delta Live Tables <code>expect_or_drop</code> silently purged 50,000 regulatory transactions from the dataset, and nobody noticed until compliance audit season six months later.</p>
+<p>Or worse: native Delta Live Tables <code>expect_or_drop</code> silently dropped regulatory transactions, and nobody noticed until compliance audit season.</p>
 <p>You spin up an interactive compute cluster to debug, burning expensive DBUs while waiting 4 minutes for workers to allocate, only to discover that someone chained 8 <code>.withColumn()</code> calls and wrote a row-level Python <code>@udf</code> that disabled Catalyst Whole-Stage CodeGen and created massive JVM-to-Python socket serialization.</p>
-<p>Meanwhile, enterprise SaaS observability platforms (Monte Carlo, Anomalo, Unravel Data, Acceldata) cost \$50,000 to \$150,000 annually just to send a Slack notification <em>after</em> corrupted data has already entered downstream Gold tables and analytical marts.</p>
+<p>Runtime observability tools such as Monte Carlo or Anomalo watch data after it lands; <code>dlt-doctor</code> checks the code before it runs. They solve different problems and work well together.</p>
 <hr />
-<h2 id="the-antidote">The Antidote</h2>
+<h2 id="what-dlt-doctor-does">What dlt-doctor does</h2>
 <p><code>dlt-doctor</code> shifts quality and optimization left:</p>
 <ul>
 <li><strong>Pre-Flight Static Auditing</strong>: Parses the Python Catalyst AST in under 50 milliseconds locally or inside GitHub Actions before pull requests merge.</li>
 <li><strong>Dual-Routing Quarantine</strong>: Routes compliant rows to Silver and quarantined records to a dead-letter Delta table with automated violation metadata.</li>
-<li><strong>Surgical Restatement</strong>: Restates historical late-arriving partitions with 98.1% less I/O scan than full-table reloads.</li>
+<li><strong>Surgical Restatement</strong>: Restates only the affected partitions for late-arriving data instead of reloading the whole table.</li>
 <li><strong>Free and Open Source</strong>: Apache 2.0 licensed, single <code>pip install</code> footprint, zero telemetry daemons, zero external VPC peering.</li>
 </ul>
 

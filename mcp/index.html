@@ -18,7 +18,7 @@
         <link rel="prev" href="../cli/">
       
       
-        <link rel="next" href="../interactive/">
+        <link rel="next" href="../genie/">
       
       
         
@@ -312,6 +312,25 @@
     
   
   Model Context Protocol (MCP)
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../genie/" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Genie Code Integration
 
       </a>
     </li>
@@ -808,10 +827,48 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#http-transport-and-databricks-genie-code" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        HTTP transport and Databricks Genie Code
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
       
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../genie/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Genie Code Integration
+  
+
+    
+  </span>
+  
+  
+
+      </a>
     </li>
   
 
@@ -863,10 +920,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_8" >
         
           
-          <label class="md-nav__link" for="__nav_7" id="__nav_7_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_8" id="__nav_8_label" tabindex="0">
             
   
   
@@ -884,8 +941,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_7">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_8_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_8">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -1314,10 +1371,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_8" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_9" >
         
           
-          <label class="md-nav__link" for="__nav_8" id="__nav_8_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_9" id="__nav_9_label" tabindex="0">
             
   
   
@@ -1335,8 +1392,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_8_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_8">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_9_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_9">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -1643,6 +1700,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#http-transport-and-databricks-genie-code" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        HTTP transport and Databricks Genie Code
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -1812,6 +1880,11 @@
 <p>You can verify the stdio transport directly using <code>python -m dlt_doctor mcp</code> or <code>dlt-doctor mcp</code>:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="nb">echo</span><span class="w"> </span><span class="s1">'{"jsonrpc": "2.0", "id": 1, "method": "tools/list", "params": {}}'</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>dlt-doctor<span class="w"> </span>mcp
 </code></pre></div>
+<h2 id="http-transport-and-databricks-genie-code">HTTP transport and Databricks Genie Code</h2>
+<p><code>dlt-doctor mcp --transport http</code> serves the same tools over MCP Streamable HTTP (POST to <code>/mcp</code>, health check at
+<code>/health</code>). This is the transport Databricks Apps and Genie Code need. The server also exposes four tools beyond
+the original five: <code>analyze_notebook_source</code>, <code>heal_dlt_source</code>, <code>generate_late_data_merge</code> and
+<code>generate_cdc_merge</code>. See <a href="../genie/">Genie Code Integration</a> for deployment steps and a Genie Code skill.</p>
 
 
 
