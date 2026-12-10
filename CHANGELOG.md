@@ -5,6 +5,28 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+- Project URLs in `pyproject.toml` (Homepage, Repository, Issues, Documentation, Changelog) and `CONTRIBUTING.md` pointed at the wrong GitHub owner; they now point to `MsMansiDhruv/dlt-doctor`.
+- `PYSPARK-005` (repeated actions without caching) now uses the Python AST and counts actions per DataFrame variable and function scope. Previously it counted matching text across the whole file, needed 3 or more actions, and was silenced by any `.cache()` anywhere in the file. It now also covers `.first()`, `.head()` and `.toPandas()`, and reports the DataFrame name and line.
+
+### Added
+- `benchmarks/databricks/bench_databricks.py`: a Databricks notebook that runs six scenarios on a real workspace and records raw results, environment and per-run timings.
+
+### Changed
+- Removed unsourced performance figures and competitor price claims from the docs; benchmark numbers now come from the notebook above.
+
+## [0.6.1] - 2026-11-22
+
+### Added
+- Multi-target CLI support, pre-commit hooks, Smithery `uvx` config and SARIF versioning.
+- MCP tool annotations and `outputSchema`; Dependabot and CodeQL workflows; Glama manifest and MCP container Dockerfile.
+- Expanded SQL static rules, CLI aliases and advisory checkpoint auditing.
+
+### Fixed
+- Hardened BOM parsing.
+
 ## [0.6.0] - 2026-11-17
 
 ### Added
