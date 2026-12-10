@@ -27,7 +27,7 @@ def test_notification_returns_none() -> None:
     assert resp is None
 
 
-def test_tools_list_exposes_five_tools() -> None:
+def test_tools_list_exposes_expected_tools() -> None:
     resp = handle_message({"jsonrpc": "2.0", "id": 3, "method": "tools/list"})
     assert resp is not None
     tools = resp["result"]["tools"]
@@ -38,6 +38,10 @@ def test_tools_list_exposes_five_tools() -> None:
         "scan_pipeline_directory",
         "forecast_dbu_cost",
         "audit_compaction_debt",
+        "analyze_notebook_source",
+        "heal_dlt_source",
+        "generate_late_data_merge",
+        "generate_cdc_merge",
     }
 
 
@@ -217,3 +221,151 @@ def test_error_handling_and_serve_stdio() -> None:
 def test_cli_mcp_subcommand_registered() -> None:
     args = build_parser().parse_args(["mcp"])
     assert args.command == "mcp"
+
+
+def _call(name: str, args: dict) -> dict:
+    resp = handle_message(
+        {
+            "jsonrpc": "2.0",
+            "id": 9,
+            "method": "tools/call",
+            "params": {"name": name, "arguments": args},
+        }
+    )
+    assert resp is not None
+    assert resp["result"]["isError"] is False, resp
+    return json.loads(resp["result"]["content"][0]["text"])
+
+
+def test_initialize_negotiates_newer_protocol_version() -> None:
+    resp = handle_message(
+        {
+            "jsonrpc": "2.0",
+            "id": 1,
+            "method": "initialize",
+            "params": {"protocolVersion": "2025-06-18"},
+        }
+    )
+    assert resp is not None
+    assert resp["result"]["protocolVersion"] == "2025-06-18"
+    unknown = handle_message(
+        {
+            "jsonrpc": "2.0",
+            "id": 1,
+            "method": "initialize",
+            "params": {"protocolVersion": "1999-01-01"},
+        }
+    )
+    assert unknown is not None
+    assert unknown["result"]["protocolVersion"] == SUPPORTED_PROTOCOL_VERSION
+
+
+def test_tool_analyze_notebook_source_reports_cell_locations() -> None:
+    nb = (
+        "# Databricks notebook source\n"
+        "!pip install faker\n"
+        "\n"
+        "# COMMAND ----------\n"
+        "\n"
+        "from pyspark.sql import functions as F\n"
+        "df = spark.table('t')\n"
+        "df.count()\n"
+        "df.count()\n"
+        "\n"
+        "# COMMAND ----------\n"
+        "\n"
+        "# MAGIC %sh\n"
+        "# MAGIC ls -l\n"
+    )
+    out = _call("analyze_notebook_source", {"notebook_source": nb})
+    rules = {f["rule_id"] for f in out["findings"]}
+    assert "PYSPARK-005" in rules
+    assert "SYNTAX-001" not in rules
+    assert any(f["location"].startswith("Cell ") for f in out["findings"])
+
+
+def test_tool_heal_dlt_source_returns_diff() -> None:
+    src = (
+        "import dlt\n\n"
+        "@dlt.table\n"
+        "@dlt.expect_or_drop('valid', 'id IS NOT NULL')\n"
+        "def silver():\n"
+        "    return dlt.read_stream('bronze')\n"
+    )
+    out = _call("heal_dlt_source", {"source_code": src})
+    assert out["can_heal"] is True
+    assert out["tables_healed"]
+    assert "quarantine" in out["healed_code"]
+
+
+def test_tool_generate_late_data_merge_is_bounded() -> None:
+    out = _call(
+        "generate_late_data_merge",
+        {
+            "target_table": "main.sales.orders",
+            "source_table": "main.sales.orders_fix",
+            "late_date_iso": "2025-03-01",
+            "window_size_days": 7,
+            "partition_col": "event_date",
+            "match_key": ["id"],
+        },
+    )
+    assert out["window_end"] == "2025-03-07"
+    assert "BETWEEN '2025-03-01' AND '2025-03-07'" in out["merge_sql"]
+
+
+def test_tool_generate_cdc_merge_dedups() -> None:
+    out = _call(
+        "generate_cdc_merge",
+        {"target_table": "main.sales.customers", "primary_keys": ["id"], "source_is_cdf": False},
+    )
+    assert "row_number" in out["microbatch_dedup_code"].lower()
+    assert "MERGE INTO" in out["scd1_merge_sql"]
+
+
+def test_http_transport_round_trip() -> None:
+    import threading
+    import urllib.error
+    import urllib.request
+
+    from dlt_doctor.mcp_server import make_http_server
+
+    server = make_http_server("127.0.0.1", 0, "/mcp")
+    port = server.server_address[1]
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    base = f"http://127.0.0.1:{port}"
+    try:
+
+        def post(body: bytes, path: str = "/mcp") -> tuple[int, bytes]:
+            req = urllib.request.Request(base + path, data=body, method="POST")
+            try:
+                with urllib.request.urlopen(req) as r:
+                    return r.status, r.read()
+            except urllib.error.HTTPError as e:
+                return e.code, e.read()
+
+        status, data = post(
+            json.dumps({"jsonrpc": "2.0", "id": 1, "method": "tools/list"}).encode()
+        )
+        assert status == 200
+        assert len(json.loads(data)["result"]["tools"]) == 9
+
+        status, data = post(
+            json.dumps({"jsonrpc": "2.0", "method": "notifications/initialized"}).encode()
+        )
+        assert (status, data) == (202, b"")
+
+        assert post(b"{not json")[0] == 400
+        assert post(b"{}", "/elsewhere")[0] == 404
+
+        with urllib.request.urlopen(base + "/health") as r:
+            assert json.loads(r.read())["status"] == "ok"
+        try:
+            urllib.request.urlopen(base + "/mcp")
+            raise AssertionError("GET /mcp should be 405")
+        except urllib.error.HTTPError as e:
+            assert e.code == 405
+    finally:
+        server.shutdown()
+        server.server_close()

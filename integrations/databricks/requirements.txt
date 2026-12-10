@@ -1,0 +1,4 @@
+# Use the released package once a version with HTTP transport is on PyPI:
+#   dlt-doctor>=0.7.0
+# Until then, install straight from GitHub:
+dlt-doctor @ git+https://github.com/MsMansiDhruv/dlt-doctor.git@main

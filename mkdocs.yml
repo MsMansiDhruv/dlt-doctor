@@ -54,6 +54,7 @@ nav:
   - Benchmarks: benchmarks.md
   - CLI & Usage: cli.md
   - Model Context Protocol (MCP): mcp.md
+  - Genie Code Integration: genie.md
   - Interactive Notebooks: interactive.md
   - Diagnostic Engines:
       - Catalyst AST Optimizer: engines/catalyst.md

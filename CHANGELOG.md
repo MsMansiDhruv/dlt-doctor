@@ -21,6 +21,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `PYSPARK-*` performance rules are no longer reported for test files (`test_*.py`, `*_test.py`, `conftest.py`, or under a `tests/` directory). Set `include_tests = true` in config to restore them.
 
 ### Added
+- MCP Streamable HTTP transport: `dlt-doctor mcp --transport http [--host --port --path]`, with a `/health` endpoint and protocol-version negotiation. Needed to host the server as a Databricks App for Genie Code.
+- Four MCP tools: `analyze_notebook_source`, `heal_dlt_source`, `generate_late_data_merge`, `generate_cdc_merge`.
+- `integrations/databricks/`: Databricks App files (`app.yaml`, `requirements.txt`), a Genie Code skill (`SKILL.md`) and a setup guide; also published as `docs/genie.md`.
 - `benchmarks/databricks/bench_databricks.py`: a Databricks notebook that runs six scenarios on a real workspace and records raw results, environment and per-run timings.
 
 ### Changed
