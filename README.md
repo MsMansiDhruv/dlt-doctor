@@ -256,8 +256,10 @@ Provides 9 tools (`analyze_pyspark_source`, `analyze_sql_source`, `analyze_noteb
 Host the same server as a Databricks App and Genie Code can call the tools while it writes or reviews pipeline code:
 
 ```bash
-dlt-doctor mcp --transport http --host 0.0.0.0   # Streamable HTTP at /mcp, health check at /health
+dlt-doctor mcp --transport http --host 0.0.0.0
 ```
+
+This serves Streamable HTTP at `/mcp` and a health check at `/health`.
 
 Deploy it from this repository (`integrations/databricks/`), then add it in Genie Code under **Customizations > Connectors > Add MCP server > Custom MCP Server**. Step-by-step guide: [docs/genie.md](docs/genie.md). Checked on a Databricks Free Edition workspace: Genie Code called `analyze_pyspark_source` and returned the Python UDF finding.
 
