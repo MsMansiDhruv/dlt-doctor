@@ -43,10 +43,19 @@ def test_directory_scanner_audit_report(tmp_path: Path) -> None:
     flagged_file.write_text(
         """
 df_bad = (
-    df.withColumn("c1", F.col("a"))
-      .withColumn("c2", F.col("b"))
-      .withColumn("c3", F.col("c"))
-      .withColumn("c4", F.col("d"))
+    df
+      .withColumn("c0", F.col("a") + 0)
+      .withColumn("c1", F.col("a") + 1)
+      .withColumn("c2", F.col("a") + 2)
+      .withColumn("c3", F.col("a") + 3)
+      .withColumn("c4", F.col("a") + 4)
+      .withColumn("c5", F.col("a") + 5)
+      .withColumn("c6", F.col("a") + 6)
+      .withColumn("c7", F.col("a") + 7)
+      .withColumn("c8", F.col("a") + 8)
+      .withColumn("c9", F.col("a") + 9)
+      .withColumn("c10", F.col("a") + 10)
+      .withColumn("c11", F.col("a") + 11)
 )
 """,
         encoding="utf-8",
@@ -74,10 +83,19 @@ df_bad = (
 def test_audit_code_cell() -> None:
     code = """
 df_res = (
-    df.withColumn("c1", F.col("a"))
-      .withColumn("c2", F.col("b"))
-      .withColumn("c3", F.col("c"))
-      .withColumn("c4", F.col("d"))
+    df
+      .withColumn("c0", F.col("a") + 0)
+      .withColumn("c1", F.col("a") + 1)
+      .withColumn("c2", F.col("a") + 2)
+      .withColumn("c3", F.col("a") + 3)
+      .withColumn("c4", F.col("a") + 4)
+      .withColumn("c5", F.col("a") + 5)
+      .withColumn("c6", F.col("a") + 6)
+      .withColumn("c7", F.col("a") + 7)
+      .withColumn("c8", F.col("a") + 8)
+      .withColumn("c9", F.col("a") + 9)
+      .withColumn("c10", F.col("a") + 10)
+      .withColumn("c11", F.col("a") + 11)
 )
 """
     html = audit_code_cell(code, cell_title="Orders Staging Cell")

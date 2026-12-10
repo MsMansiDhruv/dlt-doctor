@@ -49,14 +49,72 @@ class DiagnosticFinding:
         }
 
 
+# A handful of withColumn calls is normal and cheap. Planning cost and
+# StackOverflowError risk only become real for long chains.
+WITHCOLUMN_CHAIN_THRESHOLD = 10
+WITHCOLUMN_CHAIN_HIGH = 30
+
+
 class PySparkCodeVisitor(ast.NodeVisitor):
     """AST visitor traversing PySpark source code for anti-patterns."""
 
-    def __init__(self, config: DoctorConfig | None = None) -> None:
+    def __init__(
+        self, config: DoctorConfig | None = None, source_lines: list[str] | None = None
+    ) -> None:
         self.findings: list[DiagnosticFinding] = []
         self.config = config
+        self._source_lines = source_lines or []
         self._decorator_call_ids: set[int] = set()
         self._processed_with_column_ids: set[int] = set()
+
+    def _snippet(self, lineno: int) -> str:
+        """The offending source line, trimmed, so a finding shows what it points at."""
+        if 1 <= lineno <= len(self._source_lines):
+            return self._source_lines[lineno - 1].strip()[:160]
+        return ""
+
+    def _visit_loop(self, node: ast.For | ast.While | ast.AsyncFor) -> None:
+        """withColumn inside a loop adds one plan node per iteration."""
+        loop_calls = [
+            n
+            for stmt in node.body
+            for n in ast.walk(stmt)
+            if isinstance(n, ast.Call)
+            and isinstance(n.func, ast.Attribute)
+            and n.func.attr == "withColumn"
+        ]
+        if loop_calls:
+            for n in loop_calls:
+                self._processed_with_column_ids.add(id(n))
+            self.findings.append(
+                DiagnosticFinding(
+                    rule_id="PYSPARK-002",
+                    severity=DiagnosticSeverity.MEDIUM,
+                    title="withColumn inside a loop",
+                    impact_summary=(
+                        "df.withColumn(...) inside a loop adds one projection to the query plan "
+                        "per iteration. With many columns this slows planning and can raise "
+                        "StackOverflowError (Spark's own docs warn about this pattern)."
+                    ),
+                    recommendation=(
+                        "Build the columns first and add them in one step: "
+                        "df.withColumns({name: expr, ...}) (Spark 3.3+) or df.select('*', *exprs)."
+                    ),
+                    line_number=node.lineno,
+                    code_snippet=self._snippet(node.lineno),
+                    estimated_dbu_impact="Medium",
+                )
+            )
+        self.generic_visit(node)
+
+    def visit_For(self, node: ast.For) -> None:
+        self._visit_loop(node)
+
+    def visit_AsyncFor(self, node: ast.AsyncFor) -> None:
+        self._visit_loop(node)
+
+    def visit_While(self, node: ast.While) -> None:
+        self._visit_loop(node)
 
     def visit_FunctionDef(self, node: ast.FunctionDef) -> None:
         # Register decorator calls to avoid duplicate visit_Call findings
@@ -114,6 +172,7 @@ class PySparkCodeVisitor(ast.NodeVisitor):
                     ),
                     recommendation="Replace with native F functions or @pandas_udf.",
                     line_number=node.lineno,
+                    code_snippet=self._snippet(node.lineno),
                     estimated_dbu_impact="High",
                 )
             )
@@ -131,51 +190,52 @@ class PySparkCodeVisitor(ast.NodeVisitor):
                     ),
                     recommendation="Ensure a selective equi-join condition is provided.",
                     line_number=node.lineno,
+                    code_snippet=self._snippet(node.lineno),
                     estimated_dbu_impact="Critical",
                 )
             )
 
         # Check for .repartition() right before write
         if isinstance(node.func, ast.Attribute) and node.func.attr == "repartition":
-            if (
-                len(node.args) == 1
-                and isinstance(node.args[0], ast.Constant)
-                and node.args[0].value == 1
-            ):
-                self.findings.append(
-                    DiagnosticFinding(
-                        rule_id="PYSPARK-004",
-                        severity=DiagnosticSeverity.MEDIUM,
-                        title="Repartition triggers full shuffle",
-                        impact_summary=(
-                            ".repartition(1) triggers a full round-robin shuffle "
-                            "across cluster network."
-                        ),
-                        recommendation=(
-                            "If reducing partition count to 1 before writing to Delta Lake, "
-                            "use .coalesce(1) to avoid a network shuffle."
-                        ),
-                        line_number=node.lineno,
-                        estimated_dbu_impact="Medium",
-                    )
-                )
-            elif len(node.args) >= 1:
-                coalesce_hint = ".coalesce()"
-                if isinstance(node.args[0], ast.Constant) and isinstance(node.args[0].value, int):
-                    coalesce_hint = f".coalesce({node.args[0].value})"
+            first = node.args[0] if node.args else None
+            if isinstance(first, ast.Constant) and first.value == 1 and len(node.args) == 1:
                 self.findings.append(
                     DiagnosticFinding(
                         rule_id="PYSPARK-004",
                         severity=DiagnosticSeverity.INFO,
-                        title="Explicit partition count shuffle",
+                        title="repartition(1) funnels all data through one task",
                         impact_summary=(
-                            "Explicit .repartition() call forces a shuffle across cluster network."
+                            ".repartition(1) shuffles all data into a single partition, so the "
+                            "final write runs in one task. That is fine for small outputs and a "
+                            "bottleneck for large ones."
                         ),
                         recommendation=(
-                            f"If reducing partitions before write, consider {coalesce_hint} to avoid network shuffle; "
-                            "if increasing parallelism or redistributing data, .repartition() is expected."
+                            "If you need one output file from a small result, keep it. For large "
+                            "data, write with several partitions. .coalesce(1) avoids the shuffle "
+                            "but makes everything before it run in one task, so it is not "
+                            "automatically faster."
                         ),
                         line_number=node.lineno,
+                        code_snippet=self._snippet(node.lineno),
+                        estimated_dbu_impact="Low",
+                    )
+                )
+            elif len(node.args) >= 1:
+                self.findings.append(
+                    DiagnosticFinding(
+                        rule_id="PYSPARK-004",
+                        severity=DiagnosticSeverity.INFO,
+                        title="Explicit repartition triggers a shuffle",
+                        impact_summary=(
+                            "Explicit .repartition() forces a full shuffle across the cluster."
+                        ),
+                        recommendation=(
+                            "Expected when you need more parallelism or to redistribute skewed "
+                            "data. If you only reduce the partition count, .coalesce(n) skips the "
+                            "shuffle, but check that the work before it still gets enough parallelism."
+                        ),
+                        line_number=node.lineno,
+                        code_snippet=self._snippet(node.lineno),
                         estimated_dbu_impact="Low",
                     )
                 )
@@ -202,11 +262,15 @@ class PySparkCodeVisitor(ast.NodeVisitor):
                 self._processed_with_column_ids.add(id(c))
 
             chain_depth = len(chain)
-            if chain_depth >= 4:
+            if chain_depth >= WITHCOLUMN_CHAIN_THRESHOLD:
                 self.findings.append(
                     DiagnosticFinding(
                         rule_id="PYSPARK-002",
-                        severity=DiagnosticSeverity.HIGH,
+                        severity=(
+                            DiagnosticSeverity.HIGH
+                            if chain_depth >= WITHCOLUMN_CHAIN_HIGH
+                            else DiagnosticSeverity.MEDIUM
+                        ),
                         title="Deep withColumn cascade",
                         impact_summary=(
                             f"Detected {chain_depth} chained .withColumn() calls. "
@@ -218,7 +282,10 @@ class PySparkCodeVisitor(ast.NodeVisitor):
                             "or a single df.select('*', ...)."
                         ),
                         line_number=node.lineno,
-                        estimated_dbu_impact="High",
+                        code_snippet=self._snippet(node.lineno),
+                        estimated_dbu_impact="High"
+                        if chain_depth >= WITHCOLUMN_CHAIN_HIGH
+                        else "Medium",
                     )
                 )
 
@@ -274,7 +341,7 @@ class PlanDoctor:
                 )
             ]
 
-        visitor = PySparkCodeVisitor(config=config)
+        visitor = PySparkCodeVisitor(config=config, source_lines=source_code.splitlines())
         visitor.visit(tree)
 
         # Audit expectation patterns (DD001, DD002, DD003)
