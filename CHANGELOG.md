@@ -10,7 +10,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 - Project URLs in `pyproject.toml` (Homepage, Repository, Issues, Documentation, Changelog) and `CONTRIBUTING.md` pointed at the wrong GitHub owner; they now point to `MsMansiDhruv/dlt-doctor`.
 - `PYSPARK-005` (repeated actions without caching) now uses the Python AST and counts actions per DataFrame variable and function scope. Previously it counted matching text across the whole file, needed 3 or more actions, and was silenced by any `.cache()` anywhere in the file. It now also covers `.first()`, `.head()` and `.toPandas()`, and reports the DataFrame name and line.
-
 - `SYNTAX-001` false positives on Databricks `.py` notebook cells containing IPython shell escapes such as `!pip install` (8 of 9 hits on `databricks/delta-live-tables-notebooks`).
 
 ### Added
