@@ -932,6 +932,22 @@ def make_http_server(host: str, port: int, path: str = "/mcp") -> Any:
         def do_DELETE(self) -> None:
             self._send(405, None, {"Allow": "POST"})
 
+        def do_OPTIONS(self) -> None:
+            # Clients (including Databricks when registering a server) probe with
+            # OPTIONS / CORS preflight before the first real request.
+            self._send(
+                204,
+                None,
+                {
+                    "Allow": "GET, POST, OPTIONS",
+                    "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+                    "Access-Control-Allow-Headers": (
+                        "Content-Type, Accept, Authorization, Mcp-Session-Id, "
+                        "Mcp-Protocol-Version"
+                    ),
+                },
+            )
+
         def log_message(self, format: str, *args: Any) -> None:
             sys.stderr.write("dlt-doctor mcp: " + (format % args) + "\n")
 

@@ -366,6 +366,12 @@ def test_http_transport_round_trip() -> None:
             raise AssertionError("GET /mcp should be 405")
         except urllib.error.HTTPError as e:
             assert e.code == 405
+
+        # Databricks probes with OPTIONS before registering a server.
+        opts = urllib.request.Request(base + "/mcp", method="OPTIONS")
+        with urllib.request.urlopen(opts) as r:
+            assert r.status == 204
+            assert "POST" in r.headers["Allow"]
     finally:
         server.shutdown()
         server.server_close()
