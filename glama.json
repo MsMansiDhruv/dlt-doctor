@@ -4,6 +4,6 @@
     "MsMansiDhruv"
   ],
   "name": "dlt-doctor",
-  "version": "0.6.1",
+  "version": "0.6.2",
   "description": "Offline static AST analysis engine and stdio Model Context Protocol (MCP) server for Databricks Delta Live Tables, PySpark, and Lakeflow declarative pipelines."
 }
