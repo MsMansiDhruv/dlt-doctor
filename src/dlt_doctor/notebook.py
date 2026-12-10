@@ -161,7 +161,13 @@ def _parse_databricks_py_cells(path: Path) -> list[ParsedCell]:
             # Python cell
             clean_lines = []
             for line in lines:
-                if line.strip().startswith("# Databricks notebook source"):
+                stripped = line.strip()
+                if stripped.startswith("# Databricks notebook source"):
+                    continue
+                if stripped.startswith(("%", "!")):
+                    # IPython shell escapes and line magics (e.g. "!pip install x") are valid
+                    # in notebooks but not in plain Python; keep the line number, skip the line.
+                    clean_lines.append(f"# [magic skipped] {stripped}\n")
                     continue
                 clean_lines.append(line if line.endswith("\n") else line + "\n")
             parsed_cells.append(

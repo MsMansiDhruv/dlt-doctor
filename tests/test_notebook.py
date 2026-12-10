@@ -65,3 +65,26 @@ def test_extract_notebook_invalid_json(tmp_path: Path) -> None:
     corrupted_file.write_text("NOT A VALID JSON", encoding="utf-8")
     with pytest.raises(ValueError, match="Invalid JSON"):
         extract_notebook_code(corrupted_file)
+
+
+def test_databricks_source_notebook_shell_escapes_are_not_syntax_errors(tmp_path: Path) -> None:
+    """`!pip install` in a Databricks .py notebook cell must not raise SYNTAX-001."""
+    from dlt_doctor.catalyst import PlanDoctor
+    from dlt_doctor.notebook import parse_notebook_cells
+
+    nb = tmp_path / "nb.py"
+    nb.write_text(
+        "# Databricks notebook source\n"
+        "!pip install faker\n"
+        "!/databricks/python3/bin/python -m pip install --upgrade pip\n"
+        "\n"
+        "# COMMAND ----------\n"
+        "\n"
+        "x = 1\n"
+    )
+    cells = parse_notebook_cells(nb)
+    python_cells = [c for c in cells if c.cell_type == "python"]
+    assert python_cells
+    for cell in python_cells:
+        findings = PlanDoctor().analyze_source_code(cell.source_code)
+        assert not [f for f in findings if f.rule_id == "SYNTAX-001"]
