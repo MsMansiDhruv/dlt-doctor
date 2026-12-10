@@ -1,4 +1,4 @@
 # Pinned to a commit so redeploys always install fresh code (the package version
 # string does not change between commits, so pip would otherwise keep the old copy).
 # After the next release, replace with:  dlt-doctor>=0.7.0
-dlt-doctor @ git+https://github.com/MsMansiDhruv/dlt-doctor.git@e72a983b722cae617d676ac2f2fb2b503873ad28
+dlt-doctor @ git+https://github.com/MsMansiDhruv/dlt-doctor.git@293e3f246ab848a3a0d7c5621b473942409aed78
