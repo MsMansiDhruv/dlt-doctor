@@ -1,2 +1,2 @@
-# Installs the released package from PyPI (0.6.2 added the HTTP transport used by Databricks Apps).
-dlt-doctor>=0.6.2
+# Installs the released package from PyPI (0.6.3 added the HTTP transport used by Databricks Apps).
+dlt-doctor>=0.6.3

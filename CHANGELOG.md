@@ -7,7 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [0.6.2] - 2026-12-10
+## [0.6.3] - 2026-12-16
 
 ### Fixed
 - Project URLs in `pyproject.toml` (Homepage, Repository, Issues, Documentation, Changelog) and `CONTRIBUTING.md` pointed at the wrong GitHub owner; they now point to `MsMansiDhruv/dlt-doctor`.
@@ -18,6 +18,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Source files in UTF-16 or legacy single-byte encodings are read instead of failing with a parse error; a file that still cannot be read is reported at LOW severity, not CRITICAL.
 
 ### Changed
+- PYSPARK-002 now fires on `withColumn` chains of 10 or more (MEDIUM; 30 or more is HIGH) and on `withColumn` inside a loop. Chains of 4 to 9 are normal and no longer flagged.
+- PYSPARK-004 (`repartition`) is now INFO, and no longer claims `coalesce` is always faster.
+- UC-001 no longer fires on `/mnt/` or `dbfs:/` text inside SQL `--` comments.
+- PYSPARK-001, -002, -004 and -006 findings now include the offending source line.
+- On 19 public Databricks repos: HIGH findings 203 to 46, total 426 to 349.
 - `DD001` is now `LOW` by default for tables that do not match `regulated_tables` (still `HIGH` for regulated tables). Override with `severity_overrides`.
 - `PYSPARK-*` performance rules are no longer reported for test files (`test_*.py`, `*_test.py`, `conftest.py`, or under a `tests/` directory). Set `include_tests = true` in config to restore them.
 - Removed unsourced performance figures and competitor price claims from the docs; benchmark numbers now come from the notebook above.
