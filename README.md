@@ -269,12 +269,12 @@ Deploy it from this repository (`integrations/databricks/`), then add it in Geni
 
 ### Act 1: Pre-Flight Code & Ingestion Health
 
-Catch Catalyst compilation degradation, Auto Loader backpressure, and legacy storage paths before code touches an active cluster:
+Catch query-plan bloat, Auto Loader backpressure, and legacy storage paths before code touches an active cluster:
 
 ```python
 from dlt_doctor import PlanDoctor, AdvisorDoctor, AutoLoaderDoctor
 
-# 1. Statically audit PySpark code for chained withColumn calls and row-level UDFs
+# 1. Statically audit PySpark code for withColumn loops and row-level UDFs
 doctor = PlanDoctor()
 findings = doctor.analyze_source_code("""
 from pyspark.sql import functions as F
@@ -284,14 +284,10 @@ from pyspark.sql.functions import udf
 def clean_it(x):
     return x.strip() if x else None
 
-df_clean = (
-    df.withColumn("c1", F.col("a"))
-      .withColumn("c2", F.col("b"))
-      .withColumn("c3", F.col("c"))
-      .withColumn("c4", F.col("d"))
-      .withColumn("clean_val", clean_it(F.col("raw")))
-      .repartition(4)
-)
+df_clean = df
+for name in ["c1", "c2", "c3", "c4"]:
+    df_clean = df_clean.withColumn(name, F.col(name.upper()))
+df_clean = df_clean.withColumn("clean_val", clean_it(F.col("raw"))).repartition(4)
 """)
 
 report = AdvisorDoctor().compile_report("orders_etl", findings)

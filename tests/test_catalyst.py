@@ -24,24 +24,43 @@ df = spark.table("raw_data").withColumn("clean_val", clean_str(F.col("raw_val"))
     assert "serialization" in udf_finding.impact_summary.lower()
 
 
-def test_detect_with_column_cascade() -> None:
-    code = """
-df_clean = (
-    df
-    .withColumn("c1", F.col("a"))
-    .withColumn("c2", F.col("b"))
-    .withColumn("c3", F.col("c"))
-    .withColumn("c4", F.col("d"))
-    .withColumn("c5", F.col("e"))
-)
-"""
-    doctor = PlanDoctor()
-    findings = doctor.analyze_source_code(code)
+def _chain(n: int) -> str:
+    calls = "".join(f'    .withColumn("c{i}", F.col("a{i}"))\n' for i in range(n))
+    return f"df_clean = (\n    df\n{calls})\n"
 
-    assert any(f.rule_id == "PYSPARK-002" for f in findings)
-    cascade_finding = next(f for f in findings if f.rule_id == "PYSPARK-002")
-    assert cascade_finding.severity == DiagnosticSeverity.HIGH
-    assert "df.withColumns" in cascade_finding.recommendation
+
+def test_detect_with_column_cascade() -> None:
+    findings = PlanDoctor().analyze_source_code(_chain(12))
+
+    cascade = [f for f in findings if f.rule_id == "PYSPARK-002"]
+    assert len(cascade) == 1
+    assert cascade[0].severity == DiagnosticSeverity.MEDIUM
+    assert "df.withColumns" in cascade[0].recommendation
+    assert cascade[0].code_snippet  # shows the line it points at
+
+
+def test_very_long_with_column_chain_is_high() -> None:
+    findings = PlanDoctor().analyze_source_code(_chain(35))
+    cascade = next(f for f in findings if f.rule_id == "PYSPARK-002")
+    assert cascade.severity == DiagnosticSeverity.HIGH
+
+
+def test_short_with_column_chain_is_not_flagged() -> None:
+    """A handful of withColumn calls is normal and cheap."""
+    assert not [
+        f for f in PlanDoctor().analyze_source_code(_chain(5)) if f.rule_id == "PYSPARK-002"
+    ]
+
+
+def test_with_column_in_loop_is_flagged_once() -> None:
+    code = """
+for c in cols:
+    df = df.withColumn(c, F.col(c))
+"""
+    findings = [f for f in PlanDoctor().analyze_source_code(code) if f.rule_id == "PYSPARK-002"]
+    assert len(findings) == 1
+    assert "loop" in findings[0].title
+    assert findings[0].code_snippet.startswith("for c in cols")
 
 
 def test_detect_repartition_before_write() -> None:
@@ -53,7 +72,18 @@ df.repartition(4).write.format("delta").saveAsTable("main.gold.summary")
 
     assert any(f.rule_id == "PYSPARK-004" for f in findings)
     repart_finding = next(f for f in findings if f.rule_id == "PYSPARK-004")
-    assert "coalesce(4)" in repart_finding.recommendation
+    assert "coalesce" in repart_finding.recommendation
+    assert repart_finding.severity == DiagnosticSeverity.INFO
+
+
+def test_repartition_one_advice_does_not_claim_coalesce_is_free() -> None:
+    finding = next(
+        f
+        for f in PlanDoctor().analyze_source_code("df.repartition(1).write.save('x')")
+        if f.rule_id == "PYSPARK-004"
+    )
+    assert finding.severity == DiagnosticSeverity.INFO
+    assert "one task" in finding.recommendation
 
 
 def test_detect_cross_join() -> None:
@@ -92,14 +122,10 @@ from pyspark.sql.functions import udf
 def clean_it(x):
     return x.strip() if x else None
 
-df_clean = (
-    df.withColumn("c1", F.col("a"))
-      .withColumn("c2", F.col("b"))
-      .withColumn("c3", F.col("c"))
-      .withColumn("c4", F.col("d"))
-      .withColumn("clean_val", clean_it(F.col("raw")))
-      .repartition(4)
-)
+df_clean = df
+for name in ["c1", "c2", "c3", "c4"]:
+    df_clean = df_clean.withColumn(name, F.col(name.upper()))
+df_clean = df_clean.withColumn("clean_val", clean_it(F.col("raw"))).repartition(4)
 """
     doctor = PlanDoctor()
     findings = doctor.analyze_source_code(code)
@@ -107,3 +133,15 @@ df_clean = (
     assert "PYSPARK-001" in rule_ids, "Expected Python UDF finding"
     assert "PYSPARK-002" in rule_ids, "Expected deep withColumn cascade finding"
     assert "PYSPARK-004" in rule_ids, "Expected explicit repartition shuffle finding"
+
+
+def test_uc001_ignores_sql_comments() -> None:
+    from dlt_doctor.expectations_rules import audit_sql_source
+
+    sql = (
+        "-- old path was /mnt/raw, now migrated\n"
+        "SELECT * FROM t;\n"
+        "SELECT * FROM delta.`/mnt/raw/orders`;\n"
+    )
+    hits = [f for f in audit_sql_source(sql) if f.rule_id == "UC-001"]
+    assert [f.line_number for f in hits] == [3]

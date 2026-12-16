@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- PYSPARK-002 now fires on `withColumn` chains of 10 or more (MEDIUM; 30 or more is HIGH) and on `withColumn` inside a loop. Chains of 4 to 9 are normal and no longer flagged.
+- PYSPARK-004 (`repartition`) is now INFO, and no longer claims `coalesce` is always faster.
+- UC-001 no longer fires on `/mnt/` or `dbfs:/` text inside SQL `--` comments.
+- PYSPARK-001, -002, -004 and -006 findings now include the offending source line.
+- On 19 public Databricks repos: HIGH findings 203 to 46, total 426 to 349.
+
+
 ### Fixed
 - Project URLs in `pyproject.toml` (Homepage, Repository, Issues, Documentation, Changelog) and `CONTRIBUTING.md` pointed at the wrong GitHub owner; they now point to `MsMansiDhruv/dlt-doctor`.
 - `PYSPARK-005` (repeated actions without caching) now uses the Python AST and counts actions per DataFrame variable and function scope. Previously it counted matching text across the whole file, needed 3 or more actions, and was silenced by any `.cache()` anywhere in the file. It now also covers `.first()`, `.head()` and `.toPandas()`, and reports the DataFrame name and line.
