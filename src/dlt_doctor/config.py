@@ -24,9 +24,9 @@ class DoctorConfig:
     select: list[str] = field(default_factory=list)
     ignore: list[str] = field(default_factory=list)
     fail_on: DiagnosticSeverity = DiagnosticSeverity.CRITICAL
-    regulated_tables: list[str] = field(
-        default_factory=lambda: ["*orders*", "*customers*", "*txn*", "*finance*"]
-    )
+    # Empty by default: a table name alone does not make a table regulated, so
+    # DD001 stays LOW until the user lists regulated tables (or adds a comment).
+    regulated_tables: list[str] = field(default_factory=list)
     has_explicit_regulated_tables: bool = False
     per_file_ignores: dict[str, list[str]] = field(default_factory=dict)
     severity_overrides: dict[str, DiagnosticSeverity] = field(default_factory=dict)
@@ -134,9 +134,7 @@ def _parse_config_dict(data: dict[str, Any]) -> DoctorConfig:
         select=data.get("select", []),
         ignore=data.get("ignore", []),
         fail_on=fail_on,
-        regulated_tables=data.get(
-            "regulated_tables", ["*orders*", "*customers*", "*txn*", "*finance*"]
-        ),
+        regulated_tables=data.get("regulated_tables", []),
         has_explicit_regulated_tables=has_explicit_reg,
         per_file_ignores=data.get("per_file_ignores", {}),
         severity_overrides=severity_overrides,

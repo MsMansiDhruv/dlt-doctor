@@ -83,6 +83,8 @@ class DirectoryAuditReport:
                 lines.append(f"  [{f.severity.value}] {f.title} ({f.rule_id})")
                 if f.line_number:
                     lines.append(f"    Line: {f.line_number}")
+                if f.code_snippet:
+                    lines.append(f"    Code:   {f.code_snippet}")
                 lines.append(f"    Impact: {f.impact_summary}")
                 lines.append(f"    Fix:    {f.recommendation}")
 

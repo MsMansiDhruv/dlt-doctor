@@ -251,9 +251,15 @@ class ExpectationAstVisitor(ast.NodeVisitor):
                 ),
                 line_number=lineno,
                 estimated_dbu_impact="Medium (Data Loss Risk)",
-                code_snippet=f"@{rule_name}",
+                code_snippet=self._line_text(lineno) or f"@{rule_name}",
             )
         )
+
+    def _line_text(self, lineno: int) -> str:
+        """Source text of a 1-based line, trimmed, or empty if out of range."""
+        if 1 <= lineno <= len(self.source_lines):
+            return self.source_lines[lineno - 1].strip()[:160]
+        return ""
 
     def _emit_dd004(self, node: ast.FunctionDef, fn_name: str, cond_sql: str, lineno: int) -> None:
         """Emit DD004 for non-deterministic functions in expectations."""
