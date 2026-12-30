@@ -95,8 +95,8 @@ All diagnostic rules are managed in `dlt_doctor.rules` and queryable via `dlt-do
 | `DD003` | `analyze` | `INFO` | Dynamic expectation dictionary cannot be statically verified | Expectations are defined dynamically via runtime variables or external sources. Static analysis cannot resolve the expectation conditions. |
 | `DD004` | `analyze` | `HIGH` | Non-deterministic function in expectation condition | Expectation condition uses non-deterministic functions (such as current_timestamp, rand, uuid). Non-deterministic expectations produce inconsistent validation results across streaming micro-batches. |
 | `PYSPARK-001` | `analyze` | `CRITICAL` | Python UDF serialization overhead | Row-by-row JVM-to-Python socket serialization disables Catalyst vectorization. |
-| `PYSPARK-002` | `analyze` | `HIGH` | Deep withColumn cascade | Chained `.withColumn()` calls create deep Project AST chains leading to compiler degradation. |
-| `PYSPARK-004` | `analyze` | `MEDIUM` | Repartition triggers full shuffle | Explicit `.repartition()` triggers a full round-robin shuffle across workers. |
+| `PYSPARK-002` | `analyze` | `MEDIUM` | Deep withColumn cascade | 10 or more chained `.withColumn()` calls (HIGH at 30), or `withColumn` inside a loop, add one plan node each and slow planning. |
+| `PYSPARK-004` | `analyze` | `INFO` | Repartition triggers full shuffle | Explicit `.repartition()` triggers a full shuffle. Often intended; check it is not just reducing partitions. |
 | `PYSPARK-005` | `analyze` | `HIGH` | Multiple action calls without DataFrame caching | Multiple actions on unpersisted DataFrame recompute upstream lineage from source. |
 | `PYSPARK-006` | `analyze` | `CRITICAL` | Explicit Cartesian crossJoin | `crossJoin` produces M * N record multiplication, risking executor OOM and spill. |
 | `SYNTAX-001` | `analyze` | `CRITICAL` | Source syntax error | Source file fails language parser validation. |

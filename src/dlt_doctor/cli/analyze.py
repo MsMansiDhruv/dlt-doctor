@@ -233,6 +233,8 @@ def handle(args: argparse.Namespace) -> int:
                 print(f"\n[{f.severity.value}] {f.title} ({f.rule_id})")
                 if f.line_number:
                     print(f"Line: {f.line_number}")
+                if f.code_snippet:
+                    print(f"Code:   {f.code_snippet}")
                 print(f"Impact: {f.impact_summary}")
                 print(f"Fix:    {f.recommendation}")
             print("-" * 70)

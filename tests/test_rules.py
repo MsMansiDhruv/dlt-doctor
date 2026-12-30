@@ -63,11 +63,20 @@ from pyspark import pipelines as dp
 def clean_orders():
     return dp.read_stream("raw")
 """
-    # clean_orders matches regulated table pattern "*orders*"
-    findings_dp = doctor.analyze_source_code(code_dp)
+    # A table name alone does not make a table regulated: LOW by default.
+    default_dp = [f for f in doctor.analyze_source_code(code_dp) if f.rule_id == "DD001"]
+    assert len(default_dp) == 1
+    assert default_dp[0].severity == DiagnosticSeverity.LOW
+
+    # Listing the table as regulated escalates it, and the finding shows the real code line.
+    from dlt_doctor.config import DoctorConfig
+
+    cfg = DoctorConfig(regulated_tables=["*orders*"], has_explicit_regulated_tables=True)
+    findings_dp = doctor.analyze_source_code(code_dp, config=cfg)
     dd001_dp = [f for f in findings_dp if f.rule_id == "DD001"]
     assert len(dd001_dp) == 1
     assert dd001_dp[0].severity == DiagnosticSeverity.HIGH  # escalated because regulated table
+    assert dd001_dp[0].code_snippet.startswith("@dp.expect_or_drop")
 
 
 def test_dd001_regulated_comment_escalation() -> None:

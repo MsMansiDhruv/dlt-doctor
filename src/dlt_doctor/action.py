@@ -64,6 +64,8 @@ def derive_summary_markdown(data: dict[str, Any]) -> str:
                     )
                     if f.get("line_number"):
                         lines.append(f"  - Line: `{f.get('line_number')}`")
+                    if f.get("code_snippet"):
+                        lines.append(f"  - Code: `{f.get('code_snippet')}`")
                     lines.append(f"  - Impact: {f.get('impact_summary')}")
                     lines.append(f"  - Fix: {f.get('recommendation')}")
     else:

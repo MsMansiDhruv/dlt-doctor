@@ -19,8 +19,8 @@ register(
     Rule(
         id="PYSPARK-002",
         name="Deep withColumn cascade",
-        default_severity=DiagnosticSeverity.HIGH,
-        description="Chained .withColumn() calls create deep Project AST chains leading to compiler degradation.",
+        default_severity=DiagnosticSeverity.MEDIUM,
+        description="10 or more chained .withColumn() calls (HIGH at 30), or withColumn inside a loop, add one plan node each and slow planning.",
         docs_slug="catalyst#pyspark-002",
     )
 )
@@ -28,8 +28,8 @@ register(
     Rule(
         id="PYSPARK-004",
         name="Repartition triggers full shuffle",
-        default_severity=DiagnosticSeverity.MEDIUM,
-        description="Explicit .repartition() triggers a full round-robin shuffle across workers.",
+        default_severity=DiagnosticSeverity.INFO,
+        description="Explicit .repartition() triggers a full shuffle. Often intended; check it is not just reducing partitions.",
         docs_slug="catalyst#pyspark-004",
     )
 )

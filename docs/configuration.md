@@ -17,8 +17,9 @@ select = []
 # Global rule IDs to ignore across all scanned files
 ignore = ["DD003"]
 
-# Table name globs subject to strict DD001 quarantine requirements
-regulated_tables = ["*orders*", "*customers*", "*txn*", "*finance*"]
+# Table name globs subject to strict DD001 quarantine requirements.
+# Empty by default, so DD001 is LOW until you list your regulated tables.
+regulated_tables = ["*orders*", "*customers*"]
 
 # Per-file rule suppressions
 [tool.dlt-doctor.per_file_ignores]
