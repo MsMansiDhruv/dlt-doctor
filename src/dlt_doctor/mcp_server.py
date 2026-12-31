@@ -374,8 +374,32 @@ def _tool_analyze_sql_source(args: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+# When the server runs over HTTP (for example as a Databricks App) it must not read
+# arbitrary paths on its own host. Allowed roots come from DLT_DOCTOR_SCAN_ROOTS
+# (os.pathsep separated); over HTTP the default is the server's working directory.
+# Over stdio the server runs as the user, so any path is allowed unless the variable is set.
+_RESTRICT_SCAN_ROOTS_BY_DEFAULT = False
+
+
+def _allowed_scan_roots() -> list[Path] | None:
+    raw = os.environ.get("DLT_DOCTOR_SCAN_ROOTS", "").strip()
+    if raw:
+        return [Path(p).resolve() for p in raw.split(os.pathsep) if p]
+    if _RESTRICT_SCAN_ROOTS_BY_DEFAULT:
+        return [Path.cwd().resolve()]
+    return None
+
+
 def _tool_scan_pipeline_directory(args: dict[str, Any]) -> dict[str, Any]:
     target = Path(str(args["directory_path"]))
+    roots = _allowed_scan_roots()
+    if roots is not None:
+        resolved = target.resolve()
+        if not any(resolved == r or r in resolved.parents for r in roots):
+            raise ValueError(
+                "directory_path is outside the folders this server may scan. "
+                "Set DLT_DOCTOR_SCAN_ROOTS on the server to allow it."
+            )
     if not target.exists() or not target.is_dir():
         raise ValueError(f"Directory not found: {target}")
     recursive = bool(args.get("recursive", True))
@@ -643,6 +667,28 @@ def handle_message(message: dict[str, Any]) -> dict[str, Any] | None:
             return _jsonrpc_error(req_id, -32602, f"Unknown tool: {tool_name}")
         if not isinstance(tool_args, dict):
             return _jsonrpc_error(req_id, -32602, "Tool arguments must be an object")
+        required: list[str] = next(
+            (
+                t.get("inputSchema", {}).get("required", [])
+                for t in _TOOLS_SPEC
+                if t["name"] == tool_name
+            ),
+            [],
+        )
+        missing = [k for k in required if k not in tool_args]
+        if missing:
+            return _jsonrpc_result(
+                req_id,
+                {
+                    "content": [
+                        {
+                            "type": "text",
+                            "text": f"Missing required argument(s): {', '.join(missing)}",
+                        }
+                    ],
+                    "isError": True,
+                },
+            )
         try:
             payload = _TOOL_HANDLERS[tool_name](tool_args)
             result: dict[str, Any] = {
@@ -869,6 +915,8 @@ def make_http_server(host: str, port: int, path: str = "/mcp") -> Any:
 
 
 def serve_http(host: str = "127.0.0.1", port: int | None = None, path: str = "/mcp") -> int:
+    global _RESTRICT_SCAN_ROOTS_BY_DEFAULT
+    _RESTRICT_SCAN_ROOTS_BY_DEFAULT = True
     """Run the MCP server over Streamable HTTP until interrupted."""
     chosen_port = port if port is not None else int(os.environ.get("DATABRICKS_APP_PORT", "8000"))
     server = make_http_server(host, chosen_port, path)

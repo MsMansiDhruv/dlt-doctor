@@ -355,7 +355,11 @@ class DirectoryScanner:
                     # Repeated actions, withColumn chains and similar are normal in tests.
                     findings = [f for f in findings if not f.rule_id.startswith("PYSPARK-")]
 
-                report = self.advisor.compile_report(file_path.name, findings)
+                try:
+                    display_name = file_path.relative_to(Path(root)).as_posix()
+                except ValueError:
+                    display_name = file_path.name
+                report = self.advisor.compile_report(display_name, findings)
                 file_reports.append(report)
                 total_score += report.overall_health_score
 

@@ -32,8 +32,8 @@ fact_df = spark.read.table("gold.fact_orders")
 """
     plan = doctor.analyze_source_code(code, target_catalog="prod_lakehouse", target_schema="silver")
 
-    assert any(f.rule_id == "UC-003" for f in plan.findings)
-    assert any(f.rule_id == "UC-004" for f in plan.findings)
+    uc002 = [f for f in plan.findings if f.rule_id == "UC-002"]
+    assert len(uc002) == 2
     assert plan.table_mapping.get("orders_silver") == "prod_lakehouse.silver.orders_silver"
     assert plan.table_mapping.get("gold.fact_orders") == "prod_lakehouse.gold.fact_orders"
 
@@ -46,3 +46,21 @@ vol_path = "/Volumes/prod_lakehouse/bronze/landing/files"
 """
     plan = doctor.analyze_source_code(code)
     assert len(plan.findings) == 0
+
+
+def test_uc_rule_ids_match_registry():
+    code = """
+a = spark.read.csv("/dbfs/mnt/x/y.csv")
+b = spark.read.parquet("/Workspace/Users/me/d.parquet")
+c = spark.sql("select * from hive_metastore.sales.orders")
+dbutils.fs.mount("s3a://b", "/mnt/b")
+"""
+    plan = UcDoctor().analyze_source_code(code)
+    ids = {f.rule_id for f in plan.findings}
+    assert ids == {"UC-001", "UC-002", "UC-003", "UC-004"}
+    assert plan.table_mapping["hive_metastore.sales.orders"] == "main.sales.orders"
+
+
+def test_uc_clean_tmp_not_flagged_when_volume():
+    plan = UcDoctor().analyze_source_code('p = "/Volumes/main/b/v/tmp/x"')
+    assert plan.findings == []

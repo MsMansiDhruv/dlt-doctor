@@ -480,3 +480,55 @@ def test_structured_content_matches_declared_output_schema(tmp_path: Path) -> No
         assert "structuredContent" in result, name
         assert _check_schema(result["structuredContent"], tools[name]["outputSchema"]) == [], name
         assert json.loads(result["content"][0]["text"]) == result["structuredContent"], name
+
+
+def _raw_call(name: str, arguments: dict[str, Any]) -> dict[str, Any]:
+    msg = {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "tools/call",
+        "params": {"name": name, "arguments": arguments},
+    }
+    resp = handle_message(msg)
+    assert resp is not None
+    return resp["result"]  # type: ignore[no-any-return]
+
+
+def test_missing_required_argument_has_clear_message() -> None:
+    result = _raw_call("analyze_pyspark_source", {})
+    assert result["isError"] is True
+    assert "Missing required argument" in result["content"][0]["text"]
+    assert "source_code" in result["content"][0]["text"]
+
+
+def test_scan_directory_respects_allowed_roots(tmp_path: Path, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    allowed = tmp_path / "ok"
+    allowed.mkdir()
+    (allowed / "a.py").write_text("x = 1\n")
+    other = tmp_path / "other"
+    other.mkdir()
+    monkeypatch.setenv("DLT_DOCTOR_SCAN_ROOTS", str(allowed))
+
+    ok = _raw_call("scan_pipeline_directory", {"directory_path": str(allowed)})
+    assert ok["isError"] is False
+    blocked = _raw_call("scan_pipeline_directory", {"directory_path": str(other)})
+    assert blocked["isError"] is True
+    assert "outside" in blocked["content"][0]["text"]
+    traversal = _raw_call(
+        "scan_pipeline_directory", {"directory_path": str(allowed / ".." / "other")}
+    )
+    assert traversal["isError"] is True
+
+
+def test_scan_directory_reports_relative_paths(tmp_path: Path) -> None:
+    (tmp_path / "a").mkdir()
+    (tmp_path / "b").mkdir()
+    (tmp_path / "a" / "p.py").write_text("x = 1\n")
+    (tmp_path / "b" / "p.py").write_text("x = 1\n")
+    result = _raw_call("scan_pipeline_directory", {"directory_path": str(tmp_path)})
+    names = (
+        {r["pipeline_name"] for r in result["structuredContent"]["file_reports"]}
+        if "structuredContent" in result
+        else {r["pipeline_name"] for r in json.loads(result["content"][0]["text"])["file_reports"]}
+    )
+    assert names == {"a/p.py", "b/p.py"}

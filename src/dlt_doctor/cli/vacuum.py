@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 
+from dlt_doctor.cli._argtypes import non_negative_int
 from dlt_doctor.vacuum import VacuumDoctor, VacuumSafetyLevel
 
 
@@ -17,13 +18,13 @@ def register_parser(subparsers: argparse._SubParsersAction) -> None:
         "--retention",
         "--retention-hours",
         dest="retention",
-        type=int,
+        type=non_negative_int,
         default=168,
         help="Requested retention hours (default: 168)",
     )
     p.add_argument(
         "--readers",
-        type=int,
+        type=non_negative_int,
         default=0,
         help="Active streaming reader queries (default: 0)",
     )

@@ -101,7 +101,21 @@ def main(argv: list[str] | None = None) -> int:
         parser.print_help()
         return 2
 
-    return handler(args)
+    try:
+        return handler(args)
+    except UnicodeDecodeError as exc:
+        print(
+            f"Error: cannot read file as UTF-8 text ({exc.reason}). "
+            "Is it a binary or differently encoded file?",
+            file=sys.stderr,
+        )
+        return 2
+    except PermissionError as exc:
+        print(f"Error: permission denied: {exc.filename}", file=sys.stderr)
+        return 2
+    except IsADirectoryError as exc:
+        print(f"Error: expected a file but found a directory: {exc.filename}", file=sys.stderr)
+        return 2
 
 
 if __name__ == "__main__":
