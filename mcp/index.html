@@ -1775,7 +1775,10 @@
 <li><strong>Returns:</strong> Structured JSON report identifying expectation drop risks, cross joins, and syntax recommendations.</li>
 </ul>
 <h3 id="3-scan_pipeline_directory">3. <code>scan_pipeline_directory</code></h3>
-<p>Recursively scans a local directory of PySpark scripts, SQL files, and Databricks notebooks (<code>.ipynb</code>), producing an aggregated repository health report.</p>
+<blockquote>
+<p><strong>Folder access:</strong> over HTTP (for example as a Databricks App) this tool only reads inside the server's working directory. Set <code>DLT_DOCTOR_SCAN_ROOTS</code> (folders separated by <code>:</code> on Linux and macOS) to allow other folders. Over stdio it can read any path your user can.
+Recursively scans a local directory of PySpark scripts, SQL files, and Databricks notebooks (<code>.ipynb</code>), producing an aggregated repository health report.</p>
+</blockquote>
 <ul>
 <li><strong>Parameters:</strong></li>
 <li><code>directory_path</code> <em>(string, required)</em>: Absolute or relative local path to the pipeline directory.</li>
