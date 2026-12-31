@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.6.4] - 2026-12-31
+
 ### Changed
 - `regulated_tables` is now empty by default. DD001 was HIGH for any table whose name contained `orders`, `customers`, `txn` or `finance`; it is now LOW until you list your regulated tables in config or add `# dlt-doctor: regulated`.
 - DD001 findings show the real `expect_or_drop` line instead of the rule name.
