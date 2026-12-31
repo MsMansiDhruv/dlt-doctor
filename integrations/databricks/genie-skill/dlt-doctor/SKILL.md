@@ -24,6 +24,7 @@ checks code statically, so it never touches data or compute.
 | A folder in the server's own working directory | `scan_pipeline_directory` (it cannot read the user's workspace files; paste file contents to the other tools instead) |
 | Rows being dropped by expectations | `heal_dlt_source` (returns a diff that routes failing rows to a quarantine table) |
 | Late data or CDC merges | `generate_late_data_merge`, `generate_cdc_merge` |
+| Moving to Unity Catalog (mounts, `hive_metastore.` tables, `/tmp` or `/Workspace` paths) | `audit_unity_catalog_migration` |
 | Cost or small-file questions | `forecast_dbu_cost`, `audit_compaction_debt` |
 
 ## How to report results
@@ -41,8 +42,6 @@ checks code statically, so it never touches data or compute.
 ## What dlt-doctor does not cover
 
 - It checks code only. It cannot see table contents, run history or cluster settings.
-- Unity Catalog migration checks (`UC-001` to `UC-004`) run from the `dlt-doctor uc-migrate`
-  command, not from these MCP tools.
 - Plan rules (`PLAN-001` to `PLAN-004`) need an explain plan pasted in.
 
 ## Do not
