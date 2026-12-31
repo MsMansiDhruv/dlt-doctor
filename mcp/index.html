@@ -750,6 +750,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#6-audit_unity_catalog_migration" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. audit_unity_catalog_migration
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -1623,6 +1634,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#6-audit_unity_catalog_migration" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. audit_unity_catalog_migration
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -1776,9 +1798,9 @@
 </ul>
 <h3 id="3-scan_pipeline_directory">3. <code>scan_pipeline_directory</code></h3>
 <blockquote>
-<p><strong>Folder access:</strong> over HTTP (for example as a Databricks App) this tool only reads inside the server's working directory. Set <code>DLT_DOCTOR_SCAN_ROOTS</code> (folders separated by <code>:</code> on Linux and macOS) to allow other folders. Over stdio it can read any path your user can.
-Recursively scans a local directory of PySpark scripts, SQL files, and Databricks notebooks (<code>.ipynb</code>), producing an aggregated repository health report.</p>
+<p><strong>Folder access:</strong> over HTTP (for example as a Databricks App) this tool only reads inside the server's working directory. Set <code>DLT_DOCTOR_SCAN_ROOTS</code> (folders separated by <code>:</code> on Linux and macOS) to allow other folders. Over stdio it can read any path your user can.</p>
 </blockquote>
+<p>Recursively scans a local directory of PySpark scripts, SQL files, and Databricks notebooks (<code>.ipynb</code>), producing an aggregated repository health report.</p>
 <ul>
 <li><strong>Parameters:</strong></li>
 <li><code>directory_path</code> <em>(string, required)</em>: Absolute or relative local path to the pipeline directory.</li>
@@ -1805,6 +1827,15 @@ Recursively scans a local directory of PySpark scripts, SQL files, and Databrick
 <li><strong>Returns:</strong> Fragmentation score, small-file count (&lt; 32 MB, configurable via <code>small_file_threshold_mb</code>), average file size, and actionable <code>OPTIMIZE</code> and <code>TBLPROPERTIES</code> statements.</li>
 </ul>
 <hr />
+<h3 id="6-audit_unity_catalog_migration">6. <code>audit_unity_catalog_migration</code></h3>
+<p>Finds legacy storage and table references that block a move to Unity Catalog (<code>UC-001</code> to <code>UC-004</code>) and maps each to its replacement. Static text checks only.</p>
+<ul>
+<li><strong>Parameters:</strong></li>
+<li><code>source_code</code> <em>(string, required)</em>: Python or SQL source text.</li>
+<li><code>target_catalog</code> <em>(string, optional)</em>: Catalog for mapped names (default <code>main</code>).</li>
+<li><code>target_schema</code> <em>(string, optional)</em>: Schema for unqualified names and volumes (default <code>bronze</code>).</li>
+<li><strong>Returns:</strong> <code>findings</code>, <code>finding_count</code>, <code>path_mapping</code>, <code>table_mapping</code> and <code>generated_volume_ddl</code>.</li>
+</ul>
 <h2 id="available-resources">Available Resources</h2>
 <p>The server exposes dynamic system resources for agent context priming:</p>
 <ul>
