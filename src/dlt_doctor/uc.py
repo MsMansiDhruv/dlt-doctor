@@ -64,7 +64,14 @@ class UcMigrationPlan:
 class UcDoctor:
     """Audits PySpark/SQL codebases for DBFS mounts, legacy paths, and two-tier tables."""
 
-    DBFS_MOUNT_REGEX = re.compile(r"['\"](?:dbfs:)?/mnt/([a-zA-Z0-9_\-\.]+)(?:/([^'\"]*))?['\"]")
+    DBFS_MOUNT_REGEX = re.compile(
+        r"['\"](?:dbfs:|/dbfs)?/mnt/([a-zA-Z0-9_\-\.]+)(?:/([^'\"]*))?['\"]"
+    )
+    LOCAL_PATH_REGEX = re.compile(
+        r"['\"](?:file:)?(/tmp/|/local_disk0/|/Workspace/|/databricks/driver/)[^'\"]*['\"]"
+    )
+    MOUNT_API_REGEX = re.compile(r"dbutils\.fs\.(?:mount|updateMount|refreshMounts|unmount)\s*\(")
+    HIVE_REF_REGEX = re.compile(r"\bhive_metastore\.([A-Za-z0-9_]+)\.([A-Za-z0-9_]+)")
     RAW_STORAGE_REGEX = re.compile(
         r"(s3a?://|abfss?://|gs://)([^/\s'\"\`]+)/([^\s'\"\`]+)", re.IGNORECASE
     )
@@ -119,7 +126,7 @@ class UcDoctor:
 
                 plan.findings.append(
                     UcFinding(
-                        rule_id="UC-002",
+                        rule_id="UC-001",
                         severity=UcMigrationSeverity.WARNING,
                         legacy_pattern=raw_uri,
                         recommended_target=vol_path,
@@ -128,6 +135,51 @@ class UcDoctor:
                     )
                 )
                 plan.path_mapping[raw_uri] = vol_path
+
+            # 3. Local-disk / workspace paths that fail on distributed workers (UC-003)
+            for match in self.LOCAL_PATH_REGEX.finditer(line):
+                plan.findings.append(
+                    UcFinding(
+                        rule_id="UC-003",
+                        severity=UcMigrationSeverity.WARNING,
+                        legacy_pattern=match.group(0),
+                        recommended_target="/Volumes/<catalog>/<schema>/<volume>/...",
+                        line_number=line_num,
+                        description=(
+                            f"Local or workspace path {match.group(0)} is not visible to all "
+                            "workers. Use a Unity Catalog Volume."
+                        ),
+                    )
+                )
+
+            # 4. dbutils.fs.mount() family (UC-004)
+            if self.MOUNT_API_REGEX.search(line):
+                plan.findings.append(
+                    UcFinding(
+                        rule_id="UC-004",
+                        severity=UcMigrationSeverity.CRITICAL,
+                        legacy_pattern=line.strip(),
+                        recommended_target="CREATE EXTERNAL VOLUME / external location",
+                        line_number=line_num,
+                        description="dbutils.fs.mount() is deprecated in Unity Catalog workspaces.",
+                    )
+                )
+
+            # 5. Explicit hive_metastore references (UC-002)
+            for match in self.HIVE_REF_REGEX.finditer(line):
+                legacy = match.group(0)
+                target_ref = f"{target_catalog}.{match.group(1)}.{match.group(2)}"
+                plan.findings.append(
+                    UcFinding(
+                        rule_id="UC-002",
+                        severity=UcMigrationSeverity.WARNING,
+                        legacy_pattern=legacy,
+                        recommended_target=target_ref,
+                        line_number=line_num,
+                        description=f"Table '{legacy}' lives in the legacy Hive Metastore.",
+                    )
+                )
+                plan.table_mapping[legacy] = target_ref
 
         # 3. AST analysis for spark.table(...) and spark.read.table(...) calls
         # Note: Do not flag dlt.read, dlt.read_stream, or dp.read as these are idiomatic pipeline table references.
@@ -180,7 +232,7 @@ class UcDoctor:
                                 target_ref = f"{target_catalog}.{target_schema}.{parts[0]}"
                                 plan.findings.append(
                                     UcFinding(
-                                        rule_id="UC-003",
+                                        rule_id="UC-002",
                                         severity=UcMigrationSeverity.WARNING,
                                         legacy_pattern=table_ref,
                                         recommended_target=target_ref,
@@ -193,7 +245,7 @@ class UcDoctor:
                                 target_ref = f"{target_catalog}.{parts[0]}.{parts[1]}"
                                 plan.findings.append(
                                     UcFinding(
-                                        rule_id="UC-004",
+                                        rule_id="UC-002",
                                         severity=UcMigrationSeverity.INFO,
                                         legacy_pattern=table_ref,
                                         recommended_target=target_ref,

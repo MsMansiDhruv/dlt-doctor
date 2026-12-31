@@ -4,20 +4,25 @@ from __future__ import annotations
 
 import argparse
 
+from dlt_doctor.cli._argtypes import hours_per_day, non_negative_int, positive_float, positive_int
 from dlt_doctor.cost import CostDoctor
 
 
 def register_parser(subparsers: argparse._SubParsersAction) -> None:
     p = subparsers.add_parser("cost", help="Forecast Databricks DBU burn and cluster sizing")
-    p.add_argument("--files-per-hour", type=int, required=True, help="Landing files per hour")
-    p.add_argument("--avg-file-mb", type=float, default=10.0, help="Average file size in MB")
+    p.add_argument(
+        "--files-per-hour", type=positive_int, required=True, help="Landing files per hour"
+    )
+    p.add_argument(
+        "--avg-file-mb", type=positive_float, default=10.0, help="Average file size in MB"
+    )
     p.add_argument("--batch", action="store_true", help="Triggered batch workload mode")
-    p.add_argument("--hours", type=float, default=24.0, help="Active daily hours")
+    p.add_argument("--hours", type=hours_per_day, default=24.0, help="Active daily hours")
     p.add_argument(
         "--joins",
         "--shuffle-joins",
         dest="joins",
-        type=int,
+        type=non_negative_int,
         default=1,
         help="Number of shuffle joins",
     )

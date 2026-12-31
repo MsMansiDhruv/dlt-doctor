@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 
+from dlt_doctor.cli._argtypes import positive_int
 from dlt_doctor.history import HistoryDoctor
 
 
@@ -15,19 +16,19 @@ def register_parser(subparsers: argparse._SubParsersAction) -> None:
     p.add_argument("--table", required=True, help="Target Delta table")
     p.add_argument(
         "--commits-per-hour",
-        type=int,
+        type=positive_int,
         required=True,
         help="Estimated commit rate per hour",
     )
     p.add_argument(
         "--checkpoint-interval",
-        type=int,
+        type=positive_int,
         default=10,
         help="Current delta.checkpointInterval (default: 10)",
     )
     p.add_argument(
         "--retention-days",
-        type=int,
+        type=positive_int,
         default=30,
         help="Log retention duration in days (default: 30)",
     )

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 
+from dlt_doctor.cli._argtypes import positive_float, positive_int
 from dlt_doctor.compaction import CompactionDoctor
 
 
@@ -15,14 +16,14 @@ def register_parser(subparsers: argparse._SubParsersAction) -> None:
     p.add_argument(
         "--file-sizes-mb",
         nargs="+",
-        type=float,
+        type=positive_float,
         default=None,
         help="Optional sample list of file sizes in MB for live compaction debt evaluation",
     )
 
     p.add_argument(
         "--threshold-mb",
-        type=int,
+        type=positive_int,
         default=32,
         help="Small file threshold in MB (default: 32)",
     )

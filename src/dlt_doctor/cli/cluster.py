@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 
+from dlt_doctor.cli._argtypes import positive_int
 from dlt_doctor.cluster import ClusterDoctor, ColumnProfile
 
 
@@ -22,7 +23,7 @@ def register_parser(subparsers: argparse._SubParsersAction) -> None:
         "--rows",
         "--total-rows",
         dest="rows",
-        type=int,
+        type=positive_int,
         default=1_000_000,
         help="Estimated total table row count (default: 1,000,000)",
     )

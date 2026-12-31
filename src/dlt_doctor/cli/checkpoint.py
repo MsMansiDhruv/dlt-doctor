@@ -31,10 +31,14 @@ def handle(args: argparse.Namespace) -> int:
     if not checkpoint_dir:
         print("Error: Missing checkpoint directory path.", file=sys.stderr)
         return 1
+    from pathlib import Path
+
+    remote_schemes = ("dbfs:", "s3:", "s3a:", "abfss:", "wasbs:", "gs:", "/Volumes/")
+    if not Path(checkpoint_dir).exists() and not checkpoint_dir.startswith(remote_schemes):
+        print(f"Error: Checkpoint path not found: {checkpoint_dir}", file=sys.stderr)
+        return 2
     doctor = CheckpointDoctor()
     report = doctor.audit_checkpoint_state(checkpoint_dir)
-
-    from pathlib import Path
 
     is_local_dir = Path(checkpoint_dir).is_dir()
     mode_str = (
@@ -48,7 +52,9 @@ def handle(args: argparse.Namespace) -> int:
     print(f" Mode:   {mode_str}")
     print(f" Status: {report.status.value}")
     print("=" * 70)
-    print(f"Latest Batch ID:            {report.latest_batch_id}")
+    print(
+        f"Latest Batch ID:            {report.latest_batch_id if report.latest_batch_id is not None else 'unknown'}"
+    )
     print(f"Uncommitted Batches:        {report.uncommitted_batches}")
     print(f"Has Stateful Operators:     {report.has_stateful_operators}")
     print(f"Recovery Guidance:          {report.recovery_guidance}")
@@ -61,4 +67,8 @@ def handle(args: argparse.Namespace) -> int:
         for step in report.safe_migration_procedure:
             print(f"  {step}")
     print("-" * 70)
-    return 0 if report.status == CheckpointIntegrityStatus.HEALTHY else 1
+    if report.status == CheckpointIntegrityStatus.HEALTHY:
+        return 0
+    if report.status == CheckpointIntegrityStatus.UNVERIFIED and not is_local_dir:
+        return 0  # remote URI: advisory only, nothing was wrong that we could see
+    return 1

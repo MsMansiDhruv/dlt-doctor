@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 
+from dlt_doctor.cli._argtypes import positive_float, positive_int
 from dlt_doctor.spill import SpillDoctor
 
 
@@ -15,13 +16,13 @@ def register_parser(subparsers: argparse._SubParsersAction) -> None:
         "--dataset-gb",
         "--shuffle-gb",
         dest="dataset_gb",
-        type=float,
+        type=positive_float,
         required=True,
         help="Total dataset / shuffle read size in GB",
     )
     p.add_argument(
         "--cores",
-        type=int,
+        type=positive_int,
         default=16,
         help="Total available cluster worker CPU cores (default: 16)",
     )

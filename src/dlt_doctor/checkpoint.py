@@ -12,6 +12,7 @@ class CheckpointIntegrityStatus(str, Enum):
     HEALTHY = "HEALTHY"
     SUSPECT = "SUSPECT"
     INCOMPATIBLE = "INCOMPATIBLE"
+    UNVERIFIED = "UNVERIFIED"
 
 
 @dataclass
@@ -37,8 +38,8 @@ class CheckpointDoctor:
         has_stateful_operators: bool = False,
         source_schema_changed: bool = False,
         aggregation_keys_changed: bool = False,
-        latest_offset_batch: int = 100,
-        latest_commit_batch: int = 100,
+        latest_offset_batch: int | None = None,
+        latest_commit_batch: int | None = None,
     ) -> CheckpointHealthReport:
         """Evaluate checkpoint compatibility against updated pipeline logic."""
         from pathlib import Path
@@ -71,9 +72,24 @@ class CheckpointDoctor:
                 if commit_files:
                     latest_commit_batch = max(commit_files)
 
+        # Nothing was actually read (empty directory, or a remote URI we cannot open):
+        # do not claim a batch number or a healthy status.
+        batches_known = latest_offset_batch is not None and latest_commit_batch is not None
+        if not batches_known and status == CheckpointIntegrityStatus.HEALTHY:
+            status = CheckpointIntegrityStatus.UNVERIFIED
+            if is_local_dir:
+                issues.append(
+                    "No offsets/ or commits/ files were found in this directory, so batch "
+                    "progress could not be verified. Check that this is the checkpoint root."
+                )
+
         # 1. Uncommitted batch detection (crash recovery)
         uncommitted: list[int] = []
-        if latest_offset_batch > latest_commit_batch:
+        if (
+            latest_offset_batch is not None
+            and latest_commit_batch is not None
+            and latest_offset_batch > latest_commit_batch
+        ):
             status = CheckpointIntegrityStatus.SUSPECT
             uncommitted = list(range(latest_commit_batch + 1, latest_offset_batch + 1))
             issues.append(
@@ -106,7 +122,15 @@ class CheckpointDoctor:
             )
 
         if not procedure:
-            procedure.append("Checkpoint directory is healthy. Safe to resume streaming execution.")
+            if status == CheckpointIntegrityStatus.UNVERIFIED:
+                procedure.append(
+                    "Could not read checkpoint metadata. Re-run against the checkpoint "
+                    "directory itself (it contains offsets/ and commits/)."
+                )
+            else:
+                procedure.append(
+                    "Checkpoint directory is healthy. Safe to resume streaming execution."
+                )
 
         is_cloud_uri = any(
             checkpoint_dir.startswith(scheme)
@@ -120,7 +144,8 @@ class CheckpointDoctor:
         else:
             guidance = (
                 f"Checkpoint directory '{checkpoint_dir}' status: {status.value}. "
-                f"Latest committed micro-batch: #{latest_commit_batch}."
+                f"Latest committed micro-batch: "
+                f"{'#' + str(latest_commit_batch) if latest_commit_batch is not None else 'unknown'}."
             )
 
         return CheckpointHealthReport(

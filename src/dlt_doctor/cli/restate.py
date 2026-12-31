@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 
+from dlt_doctor.cli._argtypes import positive_int
 from dlt_doctor.reconciler import RestatementDoctor
 
 
@@ -11,7 +12,9 @@ def register_parser(subparsers: argparse._SubParsersAction) -> None:
     p = subparsers.add_parser("restate", help="Generate targeted Delta MERGE restatement")
     p.add_argument("--table", required=True, help="Target Delta Lake table")
     p.add_argument("--late-date", required=True, help="Late arriving partition date (YYYY-MM-DD)")
-    p.add_argument("--window", type=int, default=7, help="Rolling window size in days (default: 7)")
+    p.add_argument(
+        "--window", type=positive_int, default=7, help="Rolling window size in days (default: 7)"
+    )
     p.add_argument(
         "--partition-col", default="order_date", help="Partition column (default: order_date)"
     )

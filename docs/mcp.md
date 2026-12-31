@@ -48,6 +48,8 @@ Statically audits Databricks SQL or DLT SQL queries for quality expectation risk
 - **Returns:** Structured JSON report identifying expectation drop risks, cross joins, and syntax recommendations.
 
 ### 3. `scan_pipeline_directory`
+
+> **Folder access:** over HTTP (for example as a Databricks App) this tool only reads inside the server's working directory. Set `DLT_DOCTOR_SCAN_ROOTS` (folders separated by `:` on Linux and macOS) to allow other folders. Over stdio it can read any path your user can.
 Recursively scans a local directory of PySpark scripts, SQL files, and Databricks notebooks (`.ipynb`), producing an aggregated repository health report.
 
 - **Parameters:**

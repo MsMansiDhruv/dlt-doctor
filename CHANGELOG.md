@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- `checkpoint` no longer reports "HEALTHY, latest batch 100" for paths it could not read. A missing path now exits with an error, and an empty directory or remote URI is reported as `UNVERIFIED` with an unknown batch id.
+- `analyze` and other commands no longer print a Python traceback for a file that is not valid UTF-8; they print a one-line error and exit 2.
+- `uc-migrate` rule IDs now match `dlt-doctor rules` (UC-001 mounts and raw storage, UC-002 Hive/two-tier tables, UC-003 local paths, UC-004 `dbutils.fs.mount`). It now also finds `/dbfs/mnt/...` paths, `/Workspace/` and `/tmp/` paths, `dbutils.fs.mount()` calls and explicit `hive_metastore.` references.
+- Numeric options (`--retention`, `--rows`, `--files-per-hour`, `--hours`, ...) reject zero or negative values with a clear message.
+- MCP tools return `Missing required argument(s): ...` instead of a bare key name.
+- MCP `scan_pipeline_directory` over HTTP only reads inside the server's working directory (or the folders in `DLT_DOCTOR_SCAN_ROOTS`), and per-file results use paths relative to the scanned folder, so same-named files are told apart.
+
 ## [0.6.4] - 2026-12-31
 
 ### Changed
