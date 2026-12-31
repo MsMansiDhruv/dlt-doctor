@@ -62,7 +62,7 @@ from dlt_doctor.vacuum import (
     VacuumSafetyReport,
 )
 
-__version__ = "0.6.4"
+__version__ = "0.6.5"
 
 __all__ = [
     "AdvisorDoctor",

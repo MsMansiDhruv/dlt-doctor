@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.6.5] - 2026-12-31
+
 ### Added
 - MCP tool `audit_unity_catalog_migration` (UC-001 to UC-004) so Genie Code and other MCP clients can run the Unity Catalog checks that were CLI-only.
 
