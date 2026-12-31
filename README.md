@@ -249,7 +249,7 @@ Or configure manually in `claude_desktop_config.json` or `.cursor/mcp.json`:
 }
 ```
 
-Provides 9 tools (`analyze_pyspark_source`, `analyze_sql_source`, `analyze_notebook_source`, `scan_pipeline_directory`, `forecast_dbu_cost`, `audit_compaction_debt`, `heal_dlt_source`, `generate_late_data_merge`, `generate_cdc_merge`) and the `dlt-doctor://rules` catalog resource. See the [MCP Documentation](https://msmansidhruv.github.io/dlt-doctor/mcp/) for full protocol schemas.
+Provides 10 tools (`analyze_pyspark_source`, `analyze_sql_source`, `analyze_notebook_source`, `scan_pipeline_directory`, `forecast_dbu_cost`, `audit_compaction_debt`, `heal_dlt_source`, `generate_late_data_merge`, `generate_cdc_merge`, `audit_unity_catalog_migration`) and the `dlt-doctor://rules` catalog resource. See the [MCP Documentation](https://msmansidhruv.github.io/dlt-doctor/mcp/) for full protocol schemas.
 
 #### Use it from Databricks Genie Code
 

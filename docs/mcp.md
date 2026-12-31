@@ -50,6 +50,7 @@ Statically audits Databricks SQL or DLT SQL queries for quality expectation risk
 ### 3. `scan_pipeline_directory`
 
 > **Folder access:** over HTTP (for example as a Databricks App) this tool only reads inside the server's working directory. Set `DLT_DOCTOR_SCAN_ROOTS` (folders separated by `:` on Linux and macOS) to allow other folders. Over stdio it can read any path your user can.
+
 Recursively scans a local directory of PySpark scripts, SQL files, and Databricks notebooks (`.ipynb`), producing an aggregated repository health report.
 
 - **Parameters:**
@@ -77,6 +78,15 @@ Evaluates Delta Lake Parquet file size distributions to detect small-file fragme
 - **Returns:** Fragmentation score, small-file count (< 32 MB, configurable via `small_file_threshold_mb`), average file size, and actionable `OPTIMIZE` and `TBLPROPERTIES` statements.
 
 ---
+
+### 6. `audit_unity_catalog_migration`
+Finds legacy storage and table references that block a move to Unity Catalog (`UC-001` to `UC-004`) and maps each to its replacement. Static text checks only.
+
+- **Parameters:**
+  - `source_code` *(string, required)*: Python or SQL source text.
+  - `target_catalog` *(string, optional)*: Catalog for mapped names (default `main`).
+  - `target_schema` *(string, optional)*: Schema for unqualified names and volumes (default `bronze`).
+- **Returns:** `findings`, `finding_count`, `path_mapping`, `table_mapping` and `generated_volume_ddl`.
 
 ## Available Resources
 

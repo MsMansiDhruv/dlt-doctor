@@ -43,6 +43,7 @@ def test_tools_list_exposes_expected_tools() -> None:
         "heal_dlt_source",
         "generate_late_data_merge",
         "generate_cdc_merge",
+        "audit_unity_catalog_migration",
     }
 
 
@@ -350,7 +351,7 @@ def test_http_transport_round_trip() -> None:
             json.dumps({"jsonrpc": "2.0", "id": 1, "method": "tools/list"}).encode()
         )
         assert status == 200
-        assert len(json.loads(data)["result"]["tools"]) == 9
+        assert len(json.loads(data)["result"]["tools"]) == 10
 
         status, data = post(
             json.dumps({"jsonrpc": "2.0", "method": "notifications/initialized"}).encode()
@@ -532,3 +533,19 @@ def test_scan_directory_reports_relative_paths(tmp_path: Path) -> None:
         else {r["pipeline_name"] for r in json.loads(result["content"][0]["text"])["file_reports"]}
     )
     assert names == {"a/p.py", "b/p.py"}
+
+
+def test_tool_audit_unity_catalog_migration() -> None:
+    result = _raw_call(
+        "audit_unity_catalog_migration",
+        {
+            "source_code": 'df = spark.read.parquet("/mnt/raw/x")\nt = spark.sql("select 1 from hive_metastore.a.b")\n',
+            "target_catalog": "prod",
+        },
+    )
+    assert result["isError"] is False
+    payload = json.loads(result["content"][0]["text"])
+    ids = {f["rule_id"] for f in payload["findings"]}
+    assert ids == {"UC-001", "UC-002"}
+    assert payload["table_mapping"]["hive_metastore.a.b"] == "prod.a.b"
+    assert payload["finding_count"] == 2
