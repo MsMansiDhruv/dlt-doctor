@@ -22,6 +22,7 @@ from dlt_doctor.notebook import parse_notebook_cells
 from dlt_doctor.reconciler import RestatementDoctor
 from dlt_doctor.rules import list_rules
 from dlt_doctor.scanner import DirectoryScanner
+from dlt_doctor.uc import UcDoctor
 
 SUPPORTED_PROTOCOL_VERSION = "2024-11-05"
 # Versions this server can speak. Tools-only servers behave the same across them.
@@ -407,6 +408,17 @@ def _tool_scan_pipeline_directory(args: dict[str, Any]) -> dict[str, Any]:
     return json.loads(report.to_json())  # type: ignore[no-any-return]
 
 
+def _tool_audit_unity_catalog_migration(args: dict[str, Any]) -> dict[str, Any]:
+    plan = UcDoctor().analyze_source_code(
+        str(args["source_code"]),
+        target_catalog=str(args.get("target_catalog", "main")),
+        target_schema=str(args.get("target_schema", "bronze")),
+    )
+    result = plan.to_dict()
+    result["finding_count"] = len(plan.findings)
+    return result
+
+
 def _tool_forecast_dbu_cost(args: dict[str, Any]) -> dict[str, Any]:
     forecast = CostDoctor().forecast_pipeline_cost(
         files_per_hour=int(args["files_per_hour"]),
@@ -592,6 +604,49 @@ _OUTPUT_SCHEMAS: dict[str, dict[str, Any]] = {
     },
 }
 
+_TOOLS_SPEC.append(
+    {
+        "name": "audit_unity_catalog_migration",
+        "description": (
+            "Find legacy storage and table references that block a move to Unity Catalog, and "
+            "suggest the Unity Catalog replacement for each.\n\n"
+            "Usage Guidelines:\n"
+            "- Use when reviewing code before or during a Unity Catalog migration.\n"
+            "- Pass the full source text (Python or SQL) as source_code.\n\n"
+            "Behavior:\n"
+            "- Static text and AST checks only; never connects to a workspace.\n"
+            "- Rules: UC-001 DBFS mounts and raw cloud paths, UC-002 Hive Metastore / two-tier "
+            "table names, UC-003 local or /Workspace paths, UC-004 dbutils.fs.mount().\n"
+            "- Returns findings plus old-to-new path and table mappings and external-volume DDL templates."
+        ),
+        "annotations": {
+            "readOnlyHint": True,
+            "idempotentHint": True,
+            "openWorldHint": False,
+        },
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "source_code": {
+                    "type": "string",
+                    "description": "Python or SQL source text to audit.",
+                },
+                "target_catalog": {
+                    "type": "string",
+                    "description": "Unity Catalog catalog to map tables and volumes into (default: main).",
+                    "default": "main",
+                },
+                "target_schema": {
+                    "type": "string",
+                    "description": "Schema to use for unqualified names and volumes (default: bronze).",
+                    "default": "bronze",
+                },
+            },
+            "required": ["source_code"],
+        },
+    }
+)
+
 for _tool in _TOOLS_SPEC:
     if _tool["name"] in _OUTPUT_SCHEMAS:
         _tool["outputSchema"] = _OUTPUT_SCHEMAS[_tool["name"]]
@@ -601,6 +656,7 @@ _TOOLS_WITH_OUTPUT_SCHEMA = frozenset(
 )
 
 _TOOL_HANDLERS: dict[str, ToolHandler] = {
+    "audit_unity_catalog_migration": _tool_audit_unity_catalog_migration,
     "analyze_pyspark_source": _tool_analyze_pyspark_source,
     "analyze_sql_source": _tool_analyze_sql_source,
     "scan_pipeline_directory": _tool_scan_pipeline_directory,
