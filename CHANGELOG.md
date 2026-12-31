@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.6.5] - 2026-12-31
+
 ### Fixed
 - `checkpoint` no longer reports "HEALTHY, latest batch 100" for paths it could not read. A missing path now exits with an error, and an empty directory or remote URI is reported as `UNVERIFIED` with an unknown batch id.
 - `analyze` and other commands no longer print a Python traceback for a file that is not valid UTF-8; they print a one-line error and exit 2.
